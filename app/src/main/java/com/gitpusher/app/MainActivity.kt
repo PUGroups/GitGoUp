@@ -533,6 +533,7 @@ private fun Repository(vm: MainViewModel) {
         }
         Toggle(vm.t("إنشاء مستودع جديد", "Create a new repository"), null, vm.newRepo) { vm.newRepo = it; vm.plan = null }
         if (vm.newRepo) Toggle(vm.t("مستودع خاص", "Private repository"), null, vm.privateRepo) { vm.privateRepo = it }
+        if (vm.newRepo) NewRepoPanel(vm)
         Field(vm.t("الفرع", "Branch"), vm.branch, vm::editBranch)
         Field(vm.t("رسالة الـ commit", "Commit message"), vm.message, { vm.message = it })
         Expander(R.drawable.gh_commit, vm.t("خيارات متقدمة", "Advanced options"), vm.t("اسم وبريد صاحب الـ commit", "Commit author name and email"), advanced) { advanced = !advanced }

@@ -492,6 +492,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         refreshRepoInfo() // not pickRepo: the chosen branch stays
     }
 
+    /** True when no repository uses this name. Throws when GitHub cannot be asked. */
+    suspend fun isNameFree(owner: String, name: String): Boolean {
+        val value = token ?: throw IOException(t("سجل الدخول أولًا", "Sign in first"))
+        val response = io { GitHubApi(transport, value).raw("GET", "/repos/$owner/$name") }
+        if (response.status == 404) return true
+        if (!response.ok) throw ApiException(response.status, response.message)
+        // A renamed repository redirects its old name, which is free to use again.
+        return !response.json.asJsonObject["full_name"].asString.equals("$owner/$name", ignoreCase = true)
+    }
+
+    suspend fun createEmptyRepository(owner: String, name: String) {
+        val value = token ?: throw IOException(t("سجل الدخول أولًا", "Sign in first"))
+        val path = if (owner.equals(login, ignoreCase = true)) "/user/repos" else "/orgs/$owner/repos"
+        val body = mapOf("name" to name, "private" to privateRepo, "auto_init" to false)
+        val response = io { GitHubApi(transport, value).raw("POST", path, body) }
+        if (!response.ok) throw ApiException(response.status, response.message)
+        val full = response.json.asJsonObject["full_name"].asString
+        if (full !in repos) repos.add(0, full)
+        repo = full; newRepo = false; plan = null
+        prefs.edit().putString("repo", full).apply()
+        refreshRepoInfo()
+    }
+
     fun reloadRepoInfo() = refreshRepoInfo()
 
     /**
