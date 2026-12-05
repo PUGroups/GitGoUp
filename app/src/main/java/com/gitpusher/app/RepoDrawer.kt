@@ -1,5 +1,19 @@
 package com.gitpusher.app
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.activity.compose.BackHandler
+import android.os.Build
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -37,8 +51,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 
 /** The button in the Repo tab that opens the side list. */
 @Composable
@@ -50,7 +62,14 @@ fun MyRepositories(vm: MainViewModel) {
 
 /** A full height panel on the start side: favorites first, tap a repository to select it. */
 @Composable
-fun RepoSideList(vm: MainViewModel, onClose: () -> Unit) {
+fun RepoSideList(vm: MainViewModel, screen: GraphicsLayer, onClose: () -> Unit) {
+    // An overlay in the same window, so the screen under the panel can be drawn blurred.
+    val blurred = rememberGraphicsLayer()
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val canBlur = Build.VERSION.SDK_INT >= 31
+    val list = rememberLazyListState()
+    // The repository just starred: the list follows it up.
+    var starred by remember { mutableStateOf<String?>(null) }
     var search by remember { mutableStateOf("") }
     var leaving by remember { mutableStateOf(false) }
     // The panel slides in when shown, and slides out before the dialog goes away.
@@ -64,9 +83,17 @@ fun RepoSideList(vm: MainViewModel, onClose: () -> Unit) {
     // Sorting is stable, so the others keep GitHub's "recently pushed" order.
     val found = vm.repos.filter { it.contains(search.trim(), ignoreCase = true) }.sortedByDescending { it in vm.favorites }
     val panel = (LocalConfiguration.current.screenWidthDp * 0.84f).dp.coerceAtMost(360.dp)
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    BackHandler(onBack = close)
+    LaunchedEffect(starred) {
+        val name = starred ?: return@LaunchedEffect
+        delay(220) // lets the row move to its new place first
+        val index = vm.repos.filter { it.contains(search.trim(), ignoreCase = true) }.sortedByDescending { it in vm.favorites }.indexOf(name)
+        if (index >= 0) list.animateScrollToItem(index)
+        starred = null
+    }
+    run {
         CompositionLocalProvider(LocalLayoutDirection provides direction) {
-        Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = close)) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)).clickable(remember { MutableInteractionSource() }, indication = null, onClick = close)) {
             AnimatedVisibility(
                 shown, Modifier.align(Alignment.CenterStart),
                 enter = slideInHorizontally(tween(260)) { if (rtl) it else -it } + fadeIn(),
@@ -75,6 +102,16 @@ fun RepoSideList(vm: MainViewModel, onClose: () -> Unit) {
             Surface(
                 // Taps on the panel itself must not reach the closing area behind it.
                 Modifier.fillMaxHeight().width(panel)
+                    .onGloballyPositioned { origin = it.positionInRoot() }
+                    .clip(RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp))
+                    .drawBehind {
+                        if (canBlur) {
+                            blurred.renderEffect = BlurEffect(40f, 40f, TileMode.Clamp)
+                            blurred.record { translate(-origin.x, -origin.y) { drawLayer(screen) } }
+                            drawLayer(blurred)
+                        }
+                        drawRect(scheme.surface.copy(alpha = if (canBlur) 0.72f else 0.96f))
+                    }
                     .clickable(remember { MutableInteractionSource() }, indication = null) {}
                     // Swiping back towards the edge closes the panel.
                     .pointerInput(rtl) {
@@ -84,9 +121,9 @@ fun RepoSideList(vm: MainViewModel, onClose: () -> Unit) {
                             onDragEnd = { if ((if (rtl) travelled else -travelled) > 80.dp.toPx()) close() },
                         ) { _, amount -> travelled += amount }
                     },
-                color = scheme.surface, shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
+                color = Color.Transparent, contentColor = scheme.onSurface,
             ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     AccountRow(vm, close)
                     HorizontalDivider()
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -102,7 +139,7 @@ fun RepoSideList(vm: MainViewModel, onClose: () -> Unit) {
                     )
                     if (vm.loadingRepos) LinearProgressIndicator(Modifier.fillMaxWidth())
                     else if (found.isEmpty()) Text(vm.t("لا توجد نتائج", "No results"), color = scheme.onSurfaceVariant)
-                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(found, key = { it }) { name ->
                             val selected = name.equals(vm.repo, ignoreCase = true)
                             val favorite = name in vm.favorites
@@ -122,7 +159,7 @@ fun RepoSideList(vm: MainViewModel, onClose: () -> Unit) {
                                     Text(name.substringAfter('/'), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(name.substringBefore('/'), color = scheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
                                 }
-                                FavoriteStar(vm, name, favorite)
+                                FavoriteStar(vm, name, favorite) { if (!favorite) starred = name }
                             }
                         }
                     }
@@ -155,10 +192,10 @@ private fun AccountRow(vm: MainViewModel, onClose: () -> Unit) {
 
 /** Filled amber in a soft circle when saved, an outline otherwise; it pops when switched on. */
 @Composable
-private fun FavoriteStar(vm: MainViewModel, name: String, favorite: Boolean) {
+private fun FavoriteStar(vm: MainViewModel, name: String, favorite: Boolean, onToggle: () -> Unit) {
     val amber = Color(0xFFF5A524)
     val scale by animateFloatAsState(if (favorite) 1.15f else 1f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessMedium), label = "star")
-    IconButton(onClick = { vm.toggleFavorite(name) }) {
+    IconButton(onClick = { vm.toggleFavorite(name); onToggle() }) {
         Box(
             Modifier.size(34.dp).background(if (favorite) amber.copy(alpha = 0.16f) else Color.Transparent, CircleShape),
             contentAlignment = Alignment.Center,

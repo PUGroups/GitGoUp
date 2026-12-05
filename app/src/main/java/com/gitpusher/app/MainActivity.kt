@@ -134,7 +134,7 @@ private enum class AppTab(@DrawableRes val icon: Int, val ar: String, val en: St
     ACCOUNT(R.drawable.gh_person, "الحساب", "Account"),
     REPO(R.drawable.gh_repo, "المستودع", "Repo"),
     PUSH(R.drawable.gh_upload, "الرفع", "Push"),
-    EDIT(R.drawable.gh_file, "المحرر", "Editor"),
+    EDIT(R.drawable.gh_file, "الإدارة", "Manage"),
     ACTIONS(R.drawable.gh_commit, "البناء", "Actions"),
 }
 
@@ -151,7 +151,22 @@ private fun Screen(vm: MainViewModel) {
     val focus = LocalFocusManager.current
     BackHandler(enabled = signedIn && tab != AppTab.REPO) { tab = AppTab.REPO }
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+    // The whole screen is recorded while the side panel is open, for its frosted background.
+    val screen = rememberGraphicsLayer()
+    val screenColor = MaterialTheme.colorScheme.background
+    Column(
+        Modifier.fillMaxSize()
+            .drawWithContent {
+                if (vm.sideOpen) {
+                    screen.record {
+                        drawRect(screenColor)
+                        this@drawWithContent.drawContent()
+                    }
+                    drawLayer(screen)
+                } else drawContent()
+            }
+            .safeDrawingPadding()
+    ) {
         // The editor needs the height while the keyboard is open.
         if (!(typing && tab == AppTab.EDIT && signedIn)) Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { Header(vm) }
         val barShown = signedIn && !typing
@@ -249,7 +264,7 @@ private fun Screen(vm: MainViewModel) {
         }
         }
     }
-    if (vm.sideOpen && signedIn) RepoSideList(vm) { vm.sideOpen = false }
+    if (vm.sideOpen && signedIn) RepoSideList(vm, screen) { vm.sideOpen = false }
     // Drawn over the tabs, so they keep their state underneath.
     AnimatedVisibility(visible = vm.downloadsOpen, enter = slideInVertically { it / 6 } + fadeIn(), exit = slideOutVertically { it / 6 } + fadeOut()) {
         DownloadsPage(vm)

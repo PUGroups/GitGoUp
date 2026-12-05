@@ -1,5 +1,8 @@
 package com.gitpusher.app
 
+import com.gitpusher.app.core.changePath
+import androidx.compose.ui.res.painterResource
+import androidx.activity.compose.BackHandler
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -53,6 +56,9 @@ class EditorState {
     var wrap by mutableStateOf(true)
     /** Raised when the text is replaced from outside the field. */
     var version by mutableStateOf(0)
+    /** The folder shown by the file manager, and the "repo@branch" it belongs to. */
+    var folder by mutableStateOf("")
+    var folderOf = ""
     /** Raised on every change, so counters on screen follow the text. */
     var edits by mutableStateOf(0)
     val history = ArrayList<String>()
@@ -166,20 +172,32 @@ private fun above(tree: Map<String, List<RepoEntry>>?, path: String): String {
     return parent
 }
 
+/** The management tab: browse the chosen branch, edit, rename or delete files and folders. */
 @Composable
-private fun FilePicker(vm: MainViewModel, onClose: () -> Unit, onPick: (String) -> Unit) {
-    var path by remember { mutableStateOf(vm.editor.path?.substringBeforeLast('/', "").orEmpty()) }
-    var tree by remember { mutableStateOf<Map<String, List<RepoEntry>>?>(null) }
-    var entries by remember { mutableStateOf<List<RepoEntry>?>(null) }
-    var loaded by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+private fun Explorer(vm: MainViewModel, onEdit: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val repo = vm.repoName()
+    val branch = vm.branch.trim().ifEmpty { "main" }
+    val place = "$repo@$branch"
+    // The folder is remembered in the view model, so closing the editor returns to it.
+    if (vm.editor.folderOf != place) { vm.editor.folderOf = place; vm.editor.folder = "" }
+    val path = vm.editor.folder
+    var tree by remember(place) { mutableStateOf<Map<String, List<RepoEntry>>?>(null) }
+    var entries by remember(place) { mutableStateOf<List<RepoEntry>?>(null) }
+    var loaded by remember(place) { mutableStateOf(false) }
+    var error by remember(place) { mutableStateOf<String?>(null) }
     var attempt by remember { mutableStateOf(0) }
-    LaunchedEffect(attempt) {
-        error = null; loaded = false
+    var busy by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<RepoEntry?>(null) }
+    var renaming by remember { mutableStateOf<RepoEntry?>(null) }
+
+    LaunchedEffect(place, attempt) {
+        if (repo == null) return@LaunchedEffect
+        error = null; loaded = false; entries = null
         try {
             tree = loadTree(vm)
-            tree?.let { if (path !in it) path = "" }
-            if (path.isEmpty()) tree?.let { path = deepest(it, "") }
+            // A deleted or renamed folder: go up until one still exists.
+            tree?.let { all -> while (vm.editor.folder.isNotEmpty() && vm.editor.folder !in all) vm.editor.folder = vm.editor.folder.substringBeforeLast('/', "") }
             loaded = true
         } catch (e: CancellationException) {
             throw e
@@ -203,33 +221,109 @@ private fun FilePicker(vm: MainViewModel, onClose: () -> Unit, onPick: (String) 
             }
         }
     }
-    Sheet(vm.t("اختر ملفًا", "Choose a file"), onClose, vm.t("إغلاق", "Close")) {
-        MovingText("${vm.repo} /$path")
-        // At the top of a compacted repository there is nothing above to go to.
-        val up = above(tree, path)
-        if (path.isNotEmpty() && tree?.let { deepest(it, "") } != path) TextButton(onClick = { path = up }) {
-            IconLabel(R.drawable.gh_up, vm.t("المجلد الأعلى", "Parent folder"))
+    BackHandler(enabled = path.isNotEmpty()) { vm.editor.folder = above(tree, path) }
+
+    fun change(entry: RepoEntry, newPath: String?, message: String) {
+        val target = repo ?: return
+        busy = true
+        error = null
+        // The process scope: leaving the tab does not cancel a commit half way.
+        Uploads.scope.launch {
+            try {
+                vm.withApi { api -> changePath(api, "/repos/$target", branch, entry.path, newPath, message) }
+                vm.plan = null
+                attempt++
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                vm.error = e.message ?: e.javaClass.simpleName
+            } finally {
+                busy = false
+            }
         }
+    }
+
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (repo == null) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(vm.t("اختر مستودعًا من تبويب المستودع أولًا", "Choose a repository in the Repo tab first"), color = scheme.onSurfaceVariant)
+            }
+            return@Column
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { vm.editor.folder = above(tree, path) }, enabled = path.isNotEmpty()) {
+                Icon(painterResource(R.drawable.gh_up), vm.t("المجلد الأعلى", "Parent folder"), Modifier.size(18.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                MovingText("$repo @ $branch")
+                MovingText("/$path")
+            }
+            IconButton(onClick = { attempt++ }, enabled = !busy) {
+                Icon(painterResource(R.drawable.gh_sync), vm.t("تحديث", "Refresh"), Modifier.size(18.dp))
+            }
+        }
+        if (busy || vm.editor.loading || (entries == null && error == null)) LinearProgressIndicator(Modifier.fillMaxWidth())
         error?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
+            Text(it, color = scheme.error)
             TextButton(onClick = { attempt++ }) { Text(vm.t("إعادة المحاولة", "Retry")) }
         }
-        if (entries == null && error == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-        entries?.let { list ->
-            LazyColumn(Modifier.fillMaxWidth().height(360.dp)) {
-                items(list) { entry ->
-                    // A chain of single folders is one row, such as src/main/java.
-                    val target = if (entry.isFolder) tree?.let { deepest(it, entry.path) } ?: entry.path else entry.path
-                    val label = if (path.isEmpty()) target else target.removePrefix("$path/")
-                    Row(
-                        Modifier.fillMaxWidth().clickable { if (entry.isFolder) path = target else onPick(entry.path) }.padding(vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Glyph(if (entry.isFolder) R.drawable.gh_folder else R.drawable.gh_file, MaterialTheme.colorScheme.primary, 18.dp)
-                        Text("⁦$label⁩", Modifier.weight(1f).padding(horizontal = 10.dp))
+        if (entries?.isEmpty() == true) Text(vm.t("لا توجد ملفات", "No files"), color = scheme.onSurfaceVariant)
+        LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(entries.orEmpty(), key = { it.path }) { entry ->
+                // A chain of single folders is one row, such as src/main/java.
+                val target = if (entry.isFolder) tree?.let { deepest(it, entry.path) } ?: entry.path else entry.path
+                val label = if (path.isEmpty()) target else target.removePrefix("$path/")
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surface)
+                        .clickable(enabled = entry.isFolder) { vm.editor.folder = target }.padding(start = 12.dp, top = 2.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Glyph(if (entry.isFolder) R.drawable.gh_folder else R.drawable.gh_file, scheme.primary, 18.dp)
+                    Text("\u2066$label\u2069", Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 10.dp), fontSize = 14.sp)
+                    val free = !busy && !vm.busy && !vm.editor.loading
+                    if (!entry.isFolder) IconButton(onClick = { onEdit(entry.path) }, enabled = free, modifier = Modifier.size(40.dp)) {
+                        Icon(painterResource(R.drawable.gh_pencil), vm.t("تعديل", "Edit"), Modifier.size(17.dp), tint = scheme.primary)
+                    }
+                    IconButton(onClick = { renaming = entry }, enabled = free, modifier = Modifier.size(40.dp)) {
+                        Icon(painterResource(R.drawable.ic_rename), vm.t("إعادة التسمية", "Rename"), Modifier.size(18.dp), tint = scheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { deleting = entry }, enabled = free, modifier = Modifier.size(40.dp)) {
+                        Icon(painterResource(R.drawable.gh_trash), vm.t("حذف", "Delete"), Modifier.size(17.dp), tint = scheme.error)
                     }
                 }
             }
+        }
+    }
+
+    deleting?.let { entry ->
+        val count = tree?.values?.sumOf { list -> list.count { !it.isFolder && it.path.startsWith(entry.path + "/") } }
+        AppDialog(
+            icon = R.drawable.gh_alert, tone = MaterialTheme.colorScheme.error,
+            title = if (entry.isFolder) vm.t("حذف المجلد", "Delete folder") else vm.t("حذف الملف", "Delete file"),
+            message = "\u2066${entry.path}\u2069\n" +
+                (if (entry.isFolder && count != null) vm.t("عدد الملفات داخله: $count\n", "Files inside: $count\n") else "") +
+                vm.t("يُضاف commit بالحذف على الفرع $branch.", "A commit deleting it is added to $branch."),
+            confirm = vm.t("حذف", "Delete"), onConfirm = { deleting = null; change(entry, null, "Delete ${entry.path}") },
+            cancel = vm.t("إلغاء", "Cancel"), onDismiss = { deleting = null },
+        )
+    }
+    renaming?.let { entry ->
+        var name by remember(entry.path) { mutableStateOf(entry.name) }
+        val clean = name.trim()
+        val valid = clean.isNotEmpty() && clean != entry.name && clean != "." && clean != ".." && clean != ".git" && '/' !in clean && '\\' !in clean
+        Sheet(vm.t("إعادة التسمية", "Rename"), { renaming = null }, vm.t("إلغاء", "Cancel")) {
+            Text("\u2066${entry.path}\u2069", fontSize = 12.sp)
+            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(vm.t("الاسم الجديد", "New name")) })
+            Button(
+                onClick = {
+                    renaming = null
+                    val parent = entry.path.substringBeforeLast('/', "")
+                    val renamed = if (parent.isEmpty()) clean else "$parent/$clean"
+                    change(entry, renamed, "Rename ${entry.path} to $renamed")
+                },
+                enabled = valid, modifier = Modifier.fillMaxWidth(),
+            ) { Text(vm.t("تغيير الاسم ورفعه", "Rename and commit")) }
         }
     }
 }
@@ -270,7 +364,6 @@ fun EditorScreen(vm: MainViewModel) {
     val state = vm.editor
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var picking by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
     var committing by remember { mutableStateOf(false) }
     // What to do once the user agrees to lose the unsaved edit.
@@ -293,15 +386,19 @@ fun EditorScreen(vm: MainViewModel) {
     }
     fun leave(action: () -> Unit) { if (state.dirty) discard = action else action() }
 
+    // No file open: the tab is the file manager.
+    if (state.path == null) {
+        Explorer(vm) { picked -> scope.launch { open(vm, picked) } }
+        return
+    }
+    BackHandler { leave { state.close(); searching = false } }
+
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val path = state.path
-        // Five equal tiles that always fit, so none is scrolled out of sight.
+        // Four equal tiles that always fit, so none is scrolled out of sight.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Tool(R.drawable.gh_folder, vm.t("فتح", "Open")) {
-                if (vm.repo.isBlank()) vm.error = vm.t("اختر مستودعًا من تبويب المستودع أولًا", "Choose a repository in the Repo tab first")
-                else leave { picking = true }
-            }
+            Tool(R.drawable.gh_folder, vm.t("الملفات", "Files")) { leave { state.close(); searching = false } }
             Tool(R.drawable.gh_search, vm.t("بحث", "Search"), enabled = path != null, selected = searching) {
                 searching = !searching
                 if (!searching) view?.search("", true)
@@ -310,14 +407,9 @@ fun EditorScreen(vm: MainViewModel) {
             Tool(R.drawable.gh_undo, vm.t("تراجع", "Undo"), enabled = path != null) {
                 if (state.history.isNotEmpty()) state.set(state.history.removeAt(state.history.lastIndex))
             }
-            Tool(R.drawable.gh_x, vm.t("إغلاق", "Close"), enabled = path != null) { leave { state.close(); searching = false } }
         }
         if (state.loading || state.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (path == null) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(vm.t("افتح ملفًا من المستودع لتعديله", "Open a repository file to edit it"), color = scheme.onSurfaceVariant)
-            }
-        } else {
+        if (path != null) {
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surface).padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -408,10 +500,6 @@ fun EditorScreen(vm: MainViewModel) {
         }
     }
 
-    if (picking) FilePicker(vm, onClose = { picking = false }) { picked ->
-        picking = false
-        scope.launch { open(vm, picked) }
-    }
     discard?.let { action ->
         AppDialog(
             icon = R.drawable.gh_alert, tone = MaterialTheme.colorScheme.error,
