@@ -372,6 +372,7 @@ private fun Account(vm: MainViewModel) {
         TokenOption(vm)
     }
     ConnectionBackup(vm)
+    DeveloperCard(vm)
 }
 
 @Composable
