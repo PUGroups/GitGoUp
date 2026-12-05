@@ -14,16 +14,7 @@ import kotlinx.coroutines.launch
 private val VALID_NAME = Regex("[A-Za-z0-9_.-]{1,100}")
 
 @Composable
-fun RenameRepoButton(vm: MainViewModel, fullName: String) {
-    var open by remember(fullName) { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth()) {
-        IconLabel(R.drawable.gh_pencil, vm.t("إعادة تسمية المستودع", "Rename repository"))
-    }
-    if (open) RenameRepoDialog(vm, fullName) { open = false }
-}
-
-@Composable
-private fun RenameRepoDialog(vm: MainViewModel, fullName: String, onClose: () -> Unit) {
+internal fun RenameRepoDialog(vm: MainViewModel, fullName: String, onClose: () -> Unit) {
     val current = fullName.substringAfter('/')
     var typed by remember { mutableStateOf(current) }
     var busy by remember { mutableStateOf(false) }

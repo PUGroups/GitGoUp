@@ -21,7 +21,7 @@ private fun JsonObject.opt(key: String) = get(key)?.takeUnless { it.isJsonNull }
 
 /** Readme, license and activity links, the counters, and the watch switch of the connected repository. */
 @Composable
-fun RepoStats(vm: MainViewModel, info: RepoInfo) {
+fun RepoStats(vm: MainViewModel, info: RepoInfo, onAction: (RepoAction) -> Unit) {
     val fullName = info.fullName
     val scope = rememberCoroutineScope()
     val uri = LocalUriHandler.current
@@ -77,7 +77,7 @@ fun RepoStats(vm: MainViewModel, info: RepoInfo) {
     }
 
     val data = stats
-    ConnectedRepo(vm, info) {
+    ConnectedRepo(vm, info, onAction) {
         HorizontalDivider()
         Row(Modifier.fillMaxWidth()) {
             StatCell(R.drawable.gh_commit, "Activity", null) { uri.openUri("https://github.com/$fullName/activity") }
@@ -98,11 +98,16 @@ fun RepoStats(vm: MainViewModel, info: RepoInfo) {
             enabled = !busy, modifier = Modifier.fillMaxWidth(),
         ) { IconLabel(R.drawable.gh_eye, if (data.watching) vm.t("إلغاء المتابعة (Unwatch)", "Unwatch") else vm.t("متابعة (Watch)", "Watch")) }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { read("Readme", "readme") }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                IconLabel(R.drawable.gh_file, "Readme")
+            }
+            OutlinedButton(onClick = { read("License", "license") }, enabled = !busy, modifier = Modifier.weight(1f)) {
+                IconLabel(R.drawable.gh_file, "License")
+            }
+        }
+        data?.license?.let { Text("License: \u2066$it\u2069", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
         failed?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-    }
-    Column {
-        StatRow(R.drawable.gh_file, "Readme", "") { if (!busy) read("Readme", "readme") }
-        StatRow(R.drawable.gh_file, "License", data?.license.orEmpty()) { if (!busy) read("License", "license") }
     }
 
     document?.let { (title, text) ->
@@ -121,14 +126,5 @@ private fun RowScope.StatCell(icon: Int, label: String, count: Int?, onClick: ()
         Glyph(icon, MaterialTheme.colorScheme.primary, 18.dp)
         if (count != null) Text("$count", fontSize = 14.sp)
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
-    }
-}
-
-@Composable
-private fun StatRow(icon: Int, label: String, value: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Glyph(icon, MaterialTheme.colorScheme.primary)
-        Text(label, Modifier.weight(1f).padding(horizontal = 10.dp))
-        Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
     }
 }

@@ -1,11 +1,14 @@
 package com.gitpusher.app
 
+import androidx.compose.material3.IconButton
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -64,6 +67,10 @@ fun Header(vm: MainViewModel) {
             Text(vm.t("ارفع مشروعك إلى GitHub", "Push your project to GitHub"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         }
         DownloadsButton(vm)
+        if (vm.login != null) Avatar(
+            vm.avatarUrl, R.drawable.gh_person,
+            Modifier.size(36.dp).clip(CircleShape).clickable(onClickLabel = vm.t("القائمة الجانبية", "Side panel")) { vm.openSide() },
+        )
         TextButton(onClick = vm::toggleLanguage) { Text(if (vm.arabic) "EN" else "AR") }
     }
 }
@@ -92,26 +99,44 @@ fun Avatar(url: String?, @DrawableRes fallback: Int, modifier: Modifier) {
 
 /** Logo and details of the repository the app is connected to. */
 @Composable
-fun ConnectedRepo(vm: MainViewModel, info: RepoInfo, footer: @Composable ColumnScope.() -> Unit) {
+fun ConnectedRepo(vm: MainViewModel, info: RepoInfo, onAction: (RepoAction) -> Unit, footer: @Composable ColumnScope.() -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val shape = RoundedCornerShape(16.dp)
     Column(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.primary, shape).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Avatar(info.avatarUrl, R.drawable.gh_repo, Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(info.fullName.substringAfter('/'), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(info.fullName.substringAfter('/'), Modifier.weight(1f, fill = false), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                CardIcon(R.drawable.gh_pencil, vm.t("إعادة تسمية المستودع", "Rename repository"), !vm.busy) { onAction(RepoAction.RENAME) }
+            }
             Text(info.fullName.substringBefore('/'), color = muted, fontSize = 12.sp)
-            info.description?.let { Text(it, fontSize = 12.sp, maxLines = 2) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(info.description ?: "About", Modifier.weight(1f, fill = false), color = if (info.description == null) muted else Color.Unspecified, fontSize = 12.sp, maxLines = 2)
+                CardIcon(R.drawable.gh_pencil, vm.t("تعديل About", "Edit About"), !vm.busy) { onAction(RepoAction.ABOUT) }
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Glyph(if (info.isPrivate) R.drawable.gh_lock else R.drawable.gh_globe, muted, 12.dp)
                 Text(if (info.isPrivate) vm.t("خاص", "Private") else vm.t("عام", "Public"), color = muted, fontSize = 12.sp)
+                CardIcon(R.drawable.gh_pencil, vm.t("تغيير خاص أو عام", "Change visibility"), !vm.busy) { onAction(RepoAction.VISIBILITY) }
                 Spacer(Modifier.width(6.dp))
                 Glyph(R.drawable.gh_branch, muted, 12.dp)
                 Text(info.defaultBranch, color = muted, fontSize = 12.sp, maxLines = 1)
             }
             info.language?.let { Text(it, color = muted, fontSize = 12.sp) }
         }
+        // The delete bin sits in the top corner, away from the pencils.
+        CardIcon(R.drawable.gh_trash, vm.t("حذف المستودع", "Delete repository"), !vm.busy, MaterialTheme.colorScheme.error, Modifier.align(Alignment.Top)) {
+            onAction(RepoAction.DELETE)
+        }
     }
     footer()
+    }
+}
+
+@Composable
+private fun CardIcon(@DrawableRes icon: Int, label: String, enabled: Boolean, tint: Color? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled, modifier = modifier.size(32.dp)) {
+        Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(15.dp), tint = tint ?: MaterialTheme.colorScheme.primary)
     }
 }

@@ -515,6 +515,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         refreshRepoInfo()
     }
 
+    suspend fun changeVisibility(fullName: String, makePrivate: Boolean) {
+        val value = token ?: throw IOException(t("سجل الدخول أولًا", "Sign in first"))
+        val response = io { GitHubApi(transport, value).raw("PATCH", "/repos/$fullName", mapOf("private" to makePrivate)) }
+        if (!response.ok) throw ApiException(response.status, response.message)
+        refreshRepoInfo()
+    }
+
+    /** The side panel with the account and the repositories. */
+    var sideOpen by mutableStateOf(false)
+
+    fun openSide() { sideOpen = true; if (repos.isEmpty()) loadRepos() }
+
     fun reloadRepoInfo() = refreshRepoInfo()
 
     /**

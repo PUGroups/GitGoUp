@@ -16,18 +16,7 @@ import kotlinx.coroutines.launch
 
 /** Deleting needs two steps: opening the warning, then typing the full repository name. */
 @Composable
-fun DeleteRepoButton(vm: MainViewModel, fullName: String) {
-    var open by remember(fullName) { mutableStateOf(false) }
-    val danger = MaterialTheme.colorScheme.error
-    OutlinedButton(
-        onClick = { open = true }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = danger),
-    ) { IconLabel(R.drawable.gh_alert, vm.t("حذف المستودع", "Delete repository")) }
-    if (open) DeleteRepoDialog(vm, fullName) { open = false }
-}
-
-@Composable
-private fun DeleteRepoDialog(vm: MainViewModel, fullName: String, onClose: () -> Unit) {
+internal fun DeleteRepoDialog(vm: MainViewModel, fullName: String, onClose: () -> Unit) {
     var typed by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }

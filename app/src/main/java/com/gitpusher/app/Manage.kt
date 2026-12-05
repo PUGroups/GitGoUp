@@ -24,13 +24,8 @@ private class Pull(val number: Int, val title: String, val author: String, val h
 @Composable
 fun ManageButtons(vm: MainViewModel) {
     var pulls by remember { mutableStateOf(false) }
-    var about by remember { mutableStateOf(false) }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedButton(onClick = { pulls = true }, modifier = Modifier.weight(1f)) { IconLabel(R.drawable.gh_branch, "Pull requests") }
-        OutlinedButton(onClick = { about = true }, modifier = Modifier.weight(1f)) { IconLabel(R.drawable.gh_repo, vm.t("تعديل About", "Edit About")) }
-    }
+    OutlinedButton(onClick = { pulls = true }, modifier = Modifier.fillMaxWidth()) { IconLabel(R.drawable.gh_branch, "Pull requests") }
     if (pulls) PullsDialog(vm) { pulls = false }
-    if (about) AboutDialog(vm) { about = false }
 }
 
 @Composable
@@ -130,7 +125,7 @@ private fun PullsDialog(vm: MainViewModel, onClose: () -> Unit) {
 }
 
 @Composable
-private fun AboutDialog(vm: MainViewModel, onClose: () -> Unit) {
+internal fun AboutDialog(vm: MainViewModel, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     var description by remember { mutableStateOf("") }
     var website by remember { mutableStateOf("") }

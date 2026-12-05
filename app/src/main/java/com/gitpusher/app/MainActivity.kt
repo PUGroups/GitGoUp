@@ -7,6 +7,18 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.border
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
@@ -113,7 +125,6 @@ class MainActivity : ComponentActivity() {
 private enum class AppTab(@DrawableRes val icon: Int, val ar: String, val en: String) {
     ACCOUNT(R.drawable.gh_person, "الحساب", "Account"),
     REPO(R.drawable.gh_repo, "المستودع", "Repo"),
-    FILES(R.drawable.gh_file_added, "الملفات", "Files"),
     PUSH(R.drawable.gh_upload, "الرفع", "Push"),
     EDIT(R.drawable.gh_file, "المحرر", "Editor"),
     ACTIONS(R.drawable.gh_commit, "البناء", "Actions"),
@@ -124,6 +135,8 @@ private enum class AppTab(@DrawableRes val icon: Int, val ar: String, val en: St
 private fun Screen(vm: MainViewModel) {
     var confirmPush by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableStateOf(AppTab.REPO) }
+    // The Push tab has two steps: choosing files, then sending them.
+    var sending by rememberSaveable { mutableStateOf(false) }
     val signedIn = vm.login != null
     // The bar is hidden while typing, so it does not take space above the keyboard.
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -139,42 +152,69 @@ private fun Screen(vm: MainViewModel) {
                 ThemePicker(vm)
                 Account(vm)
                 CoffeeButton(vm)
-            } else key(tab) { // each tab keeps its own scroll position
-                when (tab) {
+            } else AnimatedContent(
+                targetState = tab,
+                transitionSpec = {
+                    val side = if (targetState.ordinal > initialState.ordinal) AnimatedContentTransitionScope.SlideDirection.Start
+                    else AnimatedContentTransitionScope.SlideDirection.End
+                    (slideIntoContainer(side, tween(260)) { it / 5 } + fadeIn(tween(260))) togetherWith
+                        (slideOutOfContainer(side, tween(200)) { it / 5 } + fadeOut(tween(150)))
+                },
+                label = "tab",
+            ) { current ->
+                when (current) {
                     AppTab.ACCOUNT -> Page {
                         CoffeeButton(vm)
                         Account(vm)
                         ThemePicker(vm)
                     }
                     AppTab.REPO -> Page { Repository(vm) }
-                    AppTab.FILES -> Page {
-                        StorageCard(vm)
-                        ZipFile(vm)
-                        ExtraFiles(vm)
-                        if (vm.hasFiles) Method(vm)
+                    AppTab.PUSH -> Column(Modifier.fillMaxSize()) {
+                        val count = (vm.fileList?.files?.size ?: 0) + vm.added.size
+                        StepSwitch(
+                            listOf(
+                                R.drawable.gh_file_added to vm.t("الملفات", "Files") + if (count > 0) " ($count)" else "",
+                                R.drawable.gh_upload to vm.t("الإرسال", "Send"),
+                            ),
+                            selected = if (sending) 1 else 0,
+                        ) { focus.clearFocus(); sending = it == 1 }
+                        AnimatedContent(
+                            targetState = sending, modifier = Modifier.weight(1f),
+                            transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "step",
+                        ) { send ->
+                            if (send) PushPage(vm, onOpen = { tab = it }, onFiles = { sending = false }, onConfirm = { confirmPush = true })
+                            else Page {
+                                StorageCard(vm)
+                                ZipFile(vm)
+                                ExtraFiles(vm)
+                                if (vm.hasFiles) Method(vm)
+                                Button(onClick = { sending = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                                    IconLabel(R.drawable.gh_upload, vm.t("التالي: الإرسال", "Next: send"))
+                                }
+                            }
+                        }
                     }
-                    AppTab.PUSH -> PushPage(vm, onOpen = { tab = it }, onConfirm = { confirmPush = true })
                     AppTab.ACTIONS -> Page { ActionsScreen(vm) }
                     AppTab.EDIT -> EditorScreen(vm)
                 }
             }
         }
-        if (signedIn && !typing) NavigationBar(containerColor = MaterialTheme.colorScheme.surface, windowInsets = WindowInsets(0, 0, 0, 0)) {
-            AppTab.values().forEach { item ->
-                val badge = when (item) {
-                    AppTab.FILES -> ((vm.fileList?.files?.size ?: 0) + vm.added.size).takeIf { it > 0 }?.let { if (it > 999) "999+" else "$it" }
-                    AppTab.PUSH -> if (vm.busy) "…" else if (vm.sendTag) "1" else null
-                    else -> null
-                }
-                NavigationBarItem(
-                    selected = tab == item,
-                    onClick = { focus.clearFocus(); tab = item },
-                    icon = { BadgedBox(badge = { if (badge != null) Badge { Text(badge) } }) { Glyph(item.icon, size = 22.dp) } },
-                    label = { Text(vm.t(item.ar, item.en), maxLines = 1, fontSize = 11.sp) },
-                )
-            }
+        AnimatedVisibility(
+            visible = signedIn && !typing,
+            enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut(),
+        ) {
+            val count = (vm.fileList?.files?.size ?: 0) + vm.added.size
+            BubbleBar(
+                AppTab.values().map { item ->
+                    val badge = if (item != AppTab.PUSH) null
+                    else if (vm.busy) "…" else if (count > 999) "999+" else if (count > 0) "$count" else if (vm.sendTag) "1" else null
+                    BubbleItem(item.icon, vm.t(item.ar, item.en), badge)
+                },
+                selected = tab.ordinal,
+            ) { focus.clearFocus(); tab = AppTab.values()[it] }
         }
     }
+    if (vm.sideOpen && signedIn) RepoSideList(vm) { vm.sideOpen = false }
     ConflictHost(vm)
     val storage = rememberStorageAccess()
     if (vm.askStorage && !storage.granted) AppDialog(
@@ -233,7 +273,7 @@ private fun Page(scroll: ScrollState = rememberScrollState(), content: @Composab
 }
 
 @Composable
-private fun PushPage(vm: MainViewModel, onOpen: (AppTab) -> Unit, onConfirm: () -> Unit) {
+private fun PushPage(vm: MainViewModel, onOpen: (AppTab) -> Unit, onFiles: () -> Unit, onConfirm: () -> Unit) {
     val scroll = rememberScrollState()
     val focus = LocalFocusManager.current
     // Show the progress bar and console when an operation starts, and the result links when it ends.
@@ -246,22 +286,22 @@ private fun PushPage(vm: MainViewModel, onOpen: (AppTab) -> Unit, onConfirm: () 
         }
     }
     Page(scroll) {
-        Section(vm.t("جاهز للإرسال", "Ready to send"), R.drawable.gh_upload) {
-            SummaryRow(R.drawable.gh_repo, vm.repo.ifBlank { vm.t("اختر مستودعًا", "Choose a repository") }) { onOpen(AppTab.REPO) }
-            SummaryRow(R.drawable.gh_branch, vm.branch.ifBlank { "main" }) { onOpen(AppTab.REPO) }
+        Section(vm.t("جاهز للإرسال", "Ready to send"), R.drawable.gh_upload, vm.t("راجع ثم ارفع، واضغط أي سطر لتعديله", "Check, then upload. Tap a line to change it")) {
+            SummaryRow(vm, vm.t("المستودع", "Repository"), R.drawable.gh_repo, vm.repo.ifBlank { vm.t("اختر مستودعًا", "Choose a repository") }) { onOpen(AppTab.REPO) }
+            SummaryRow(vm, vm.t("الفرع", "Branch"), R.drawable.gh_branch, vm.branch.ifBlank { "main" }) { onOpen(AppTab.REPO) }
             val zip = vm.fileList?.files?.size ?: 0
             SummaryRow(
-                R.drawable.gh_file,
+                vm, vm.t("الملفات", "Files"), R.drawable.gh_file,
                 if (!vm.hasFiles) vm.t("بلا ملفات", "No files") else vm.t("ZIP: $zip · مضافة: ${vm.added.size}", "ZIP: $zip · added: ${vm.added.size}"),
-            ) { onOpen(AppTab.FILES) }
+            ) { onFiles() }
             if (vm.hasFiles) SummaryRow(
-                R.drawable.gh_commit,
+                vm, vm.t("الطريقة", "Method"), R.drawable.gh_commit,
                 when (vm.mode) {
                     Mode.UPDATE -> vm.t("تحديث ذكي", "Smart update") + if (vm.deleteMissing && vm.hasZip) vm.t(" · مع حذف المفقود", " · deletes missing") else ""
                     Mode.ADD -> vm.t("إضافة ملفات جديدة", "Add new files only")
                     Mode.FORCE -> vm.t("رفع إجباري", "Force push")
                 },
-            ) { onOpen(AppTab.FILES) }
+            ) { onFiles() }
         }
         TagCard(vm)
         // Ask once for notifications, so the end of the build can be reported.
@@ -294,24 +334,43 @@ private fun PushPage(vm: MainViewModel, onOpen: (AppTab) -> Unit, onConfirm: () 
     }
 }
 
-/** One line of the summary; tapping it opens the tab where it is edited. */
+/** One line of the summary; tapping it opens the place where it is edited. */
 @Composable
-private fun SummaryRow(@DrawableRes icon: Int, text: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun SummaryRow(vm: MainViewModel, label: String, @DrawableRes icon: Int, text: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Glyph(icon, tint = accent)
-        Text(text, Modifier.padding(horizontal = 10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, color = muted, fontSize = 11.sp)
+            Text(text, fontWeight = FontWeight.Medium)
+        }
+        Text(vm.t("تعديل", "Edit"), color = accent, fontSize = 12.sp)
     }
 }
 
 @Composable
-internal fun Section(title: String, @DrawableRes icon: Int, content: @Composable ColumnScope.() -> Unit) {
+private fun GroupTitle(text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text, color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        HorizontalDivider(Modifier.weight(1f))
+    }
+}
+
+@Composable
+internal fun Section(title: String, @DrawableRes icon: Int, hint: String? = null, content: @Composable ColumnScope.() -> Unit) {
     Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                     Glyph(icon, tint = MaterialTheme.colorScheme.onSecondaryContainer, size = 18.dp)
                 }
-                Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1f)) {
+                    Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    if (hint != null) Text(hint, color = muted, fontSize = 12.sp)
+                }
             }
             content()
         }
@@ -494,46 +553,23 @@ private fun RepoNameField(vm: MainViewModel) {
 
 @Composable
 private fun Repository(vm: MainViewModel) {
+    var request by remember { mutableStateOf<RepoRequest?>(null) }
     var advanced by remember { mutableStateOf(false) }
-    var showRepos by remember { mutableStateOf(false) }
-    var search by remember { mutableStateOf("") }
-    Section(vm.t("المستودع", "Repository"), R.drawable.gh_repo) {
+    Section(vm.t("المستودع", "Repository"), R.drawable.gh_repo, vm.t("أين سترفع ملفاتك", "Where your files will go")) {
+        GroupTitle(vm.t("اختر المستودع", "Choose the repository"))
         Favorites(vm)
         RepoNameField(vm)
-        if (!vm.newRepo) vm.repoInfo?.let { RepoStats(vm, it) }
+        if (!vm.newRepo) vm.repoInfo?.let { info ->
+            RepoStats(vm, info) { request = RepoRequest(it, info.fullName, info.isPrivate) }
+        }
+        RepoActionDialogs(vm, request) { request = null }
         if (!vm.newRepo && vm.repo.isNotBlank()) RepoZipButton(vm)
         if (!vm.newRepo && vm.repo.isNotBlank()) ManageButtons(vm)
-        if (!vm.newRepo) vm.repoInfo?.let { RenameRepoButton(vm, it.fullName) }
-        if (!vm.newRepo) vm.repoInfo?.let { DeleteRepoButton(vm, it.fullName) }
-        Expander(
-            R.drawable.gh_repo,
-            vm.t("مستودعاتي", "My repositories"),
-            if (vm.loadingRepos) vm.t("جارٍ التحميل…", "Loading…") else vm.t("اختر من قائمتك (${vm.repos.size})", "Pick from your list (${vm.repos.size})"),
-            showRepos,
-        ) { showRepos = !showRepos; if (showRepos && vm.repos.isEmpty()) vm.loadRepos() }
-        if (showRepos) {
-            OutlinedTextField(
-                search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(vm.t("بحث", "Search")) }, leadingIcon = { Glyph(R.drawable.gh_search) },
-            )
-            val found = vm.repos.filter { it.contains(search.trim(), ignoreCase = true) }
-            if (vm.loadingRepos) LinearProgressIndicator(Modifier.fillMaxWidth())
-            else if (found.isEmpty()) Text(vm.t("لا توجد نتائج", "No results"), color = muted)
-            found.take(30).forEach { name ->
-                OutlinedButton(
-                    onClick = { vm.pickRepo(name); showRepos = false; search = "" },
-                    modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
-                ) {
-                    Glyph(if (name == vm.repo) R.drawable.gh_check else R.drawable.gh_repo)
-                    Text(name, Modifier.weight(1f).padding(horizontal = 10.dp))
-                }
-            }
-            if (found.size > 30) Text(vm.t("استخدم البحث لرؤية الباقي", "Search to see the rest"), color = muted, fontSize = 12.sp)
-            TextButton(onClick = vm::loadRepos, enabled = !vm.loadingRepos) { IconLabel(R.drawable.gh_sync, vm.t("تحديث القائمة", "Refresh list")) }
-        }
+        MyRepositories(vm)
         Toggle(vm.t("إنشاء مستودع جديد", "Create a new repository"), null, vm.newRepo) { vm.newRepo = it; vm.plan = null }
         if (vm.newRepo) Toggle(vm.t("مستودع خاص", "Private repository"), null, vm.privateRepo) { vm.privateRepo = it }
         if (vm.newRepo) NewRepoPanel(vm)
+        GroupTitle(vm.t("إعدادات الرفع", "Upload settings"))
         Field(vm.t("الفرع", "Branch"), vm.branch, vm::editBranch)
         Field(vm.t("رسالة الـ commit", "Commit message"), vm.message, { vm.message = it })
         Expander(R.drawable.gh_commit, vm.t("خيارات متقدمة", "Advanced options"), vm.t("اسم وبريد صاحب الـ commit", "Commit author name and email"), advanced) { advanced = !advanced }
@@ -554,7 +590,7 @@ private fun ZipFile(vm: MainViewModel) {
         vm, setOf("zip"), multiple = false, onDismiss = { choosing = false },
         onSystem = { choosing = false; picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
     ) { files -> choosing = false; vm.loadZip(android.net.Uri.fromFile(files.first())) }
-    Section(vm.t("ملف المشروع (ZIP)", "Project file (ZIP)"), R.drawable.gh_zip) {
+    Section(vm.t("ملف المشروع (ZIP)", "Project file (ZIP)"), R.drawable.gh_zip, vm.t("ارفع مشروعًا كاملًا في ملف واحد", "A whole project in one file")) {
         OutlinedButton(
             onClick = {
                 if (!storage.granted) vm.askStorage = true
@@ -582,18 +618,26 @@ private fun Code(lines: List<String>) {
 
 @Composable
 private fun Method(vm: MainViewModel) {
-    Section(vm.t("طريقة الرفع", "Upload method"), R.drawable.gh_upload) {
+    Section(vm.t("طريقة الرفع", "Upload method"), R.drawable.gh_upload, vm.t("كيف تُعامل الملفات الموجودة", "What happens to existing files")) {
         listOf(
             Triple(Mode.UPDATE, vm.t("تحديث ذكي", "Smart update"), vm.t("يرفع المتغير والجديد ويحافظ على التاريخ", "Changed and new files, keeps history")),
             Triple(Mode.ADD, vm.t("إضافة ملفات جديدة", "Add new files only"), vm.t("لا يعدّل ولا يحذف شيئًا", "Never edits or deletes")),
             Triple(Mode.FORCE, vm.t("رفع إجباري", "Force push"), vm.t("يمسح تاريخ الفرع", "Erases the branch history")),
         ).forEach { (mode, title, hint) ->
             val select = { vm.mode = mode; vm.plan = null }
-            Row(Modifier.fillMaxWidth().clickable(onClick = select), verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(vm.mode == mode, select)
+            val active = vm.mode == mode
+            val danger = mode == Mode.FORCE
+            val edge = if (!active) MaterialTheme.colorScheme.outlineVariant else if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            val shape = RoundedCornerShape(16.dp)
+            Row(
+                Modifier.fillMaxWidth().clip(shape).border(if (active) 2.dp else 1.dp, edge, shape)
+                    .selectable(active, role = Role.RadioButton, onClick = select).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                RadioButton(active, onClick = null)
                 Column {
-                    Text(title)
-                    Text(hint, color = if (mode == Mode.FORCE) MaterialTheme.colorScheme.error else muted, fontSize = 12.sp)
+                    Text(title, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+                    Text(hint, color = if (danger) MaterialTheme.colorScheme.error else muted, fontSize = 12.sp)
                 }
             }
         }
@@ -605,7 +649,7 @@ private fun Method(vm: MainViewModel) {
 
 @Composable
 private fun TagCard(vm: MainViewModel) {
-    Section(vm.t("التاغ والإصدار (اختياري)", "Tag and release (optional)"), R.drawable.gh_tag) {
+    Section(vm.t("التاغ والإصدار (اختياري)", "Tag and release (optional)"), R.drawable.gh_tag, vm.t("لنشر نسخة جديدة للمستخدمين", "To publish a new version")) {
         Toggle(vm.t("إرسال تاغ", "Send a tag"), vm.t("وحده أو مع الملفات", "On its own or with files"), vm.sendTag) { vm.sendTag = it }
         if (vm.sendTag) {
             Text(
@@ -637,8 +681,7 @@ private fun ExtraFiles(vm: MainViewModel) {
         vm, emptySet(), multiple = true, onDismiss = { choosingFiles = false },
         onSystem = { choosingFiles = false; filePicker.launch(arrayOf("*/*")) },
     ) { files -> choosingFiles = false; vm.addFiles(files.map { android.net.Uri.fromFile(it) }) }
-    Section(vm.t("إضافة ملفات ومجلدات", "Add files and folders"), R.drawable.gh_file_added) {
-        Text(vm.t("وحدها أو مع ملف zip.", "On their own or with the zip."), color = muted, fontSize = 13.sp)
+    Section(vm.t("إضافة ملفات ومجلدات", "Add files and folders"), R.drawable.gh_file_added, vm.t("وحدها أو مع ملف zip", "On their own or with the zip")) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = { if (storage.granted) choosingFiles = true else vm.askStorage = true }, enabled = enabled, modifier = Modifier.weight(1f)) {
                 IconLabel(R.drawable.gh_file_added, vm.t("ملفات", "Files"))
