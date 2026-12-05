@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -32,6 +33,7 @@ fun freeName(name: String, taken: (String) -> Boolean): String {
 fun ConflictDialog(
     vm: MainViewModel, name: String, suggestion: String, taken: (String) -> Boolean, remaining: Int,
     onReplace: (all: Boolean) -> Unit, onRename: (newName: String?) -> Unit, onSkip: (all: Boolean) -> Unit,
+    onOpen: (() -> Unit)? = null,
 ) {
     var typed by remember(name, remaining) { mutableStateOf(suggestion) }
     var all by remember { mutableStateOf(false) }
@@ -55,6 +57,11 @@ fun ConflictDialog(
                     Checkbox(all, { all = it })
                     Text(vm.t("تطبيق على الكل ($remaining)", "Apply to all ($remaining)"))
                 }
+                onOpen?.let { open ->
+                    FilledTonalButton(onClick = open, modifier = Modifier.fillMaxWidth()) {
+                        IconLabel(R.drawable.gh_eye, vm.t("فتح الملف الموجود", "Open existing file"))
+                    }
+                }
                 Button(onClick = { onReplace(applyAll) }, modifier = Modifier.fillMaxWidth()) { Text(vm.t("استبدال", "Replace")) }
                 OutlinedButton(onClick = { onRename(if (applyAll) null else clean) }, enabled = applyAll || valid, modifier = Modifier.fillMaxWidth()) {
                     Text(vm.t("تغيير الاسم", "Rename"))
@@ -71,6 +78,7 @@ fun ConflictDialog(
 /** The two places that can meet an existing name: a download and hand-added files. */
 @Composable
 fun ConflictHost(vm: MainViewModel) {
+    val context = LocalContext.current
     Downloads.pending?.let { p ->
         val taken = { n: String -> java.io.File(p.folder, n).exists() }
         ConflictDialog(
@@ -78,6 +86,11 @@ fun ConflictHost(vm: MainViewModel) {
             onReplace = { Downloads.resolve(p.name, replace = true) },
             onRename = { Downloads.resolve(it ?: freeName(p.name, taken), replace = false) },
             onSkip = { Downloads.cancelPending() },
+            // Nothing is downloaded: the copy already on the phone is opened.
+            onOpen = {
+                Downloads.cancelPending()
+                Downloads.open(context, java.io.File(p.folder, p.name))
+            },
         )
     }
     vm.conflict?.let { c ->

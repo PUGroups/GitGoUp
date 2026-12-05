@@ -169,8 +169,9 @@ object Downloads {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
-    fun open(context: Context) {
-        val target = file ?: return
+    fun open(context: Context) { open(context, file ?: return) }
+
+    fun open(context: Context, target: File) {
         try {
             context.startActivity(viewIntent(context, target))
         } catch (e: ActivityNotFoundException) {
