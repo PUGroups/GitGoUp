@@ -462,6 +462,36 @@ private fun Expander(@DrawableRes icon: Int, title: String, hint: String, open: 
     }
 }
 
+/**
+ * The owner is a fixed prefix, so only the repository name is edited. Pasting "owner/name" or a link
+ * still switches to another owner; clearing the name goes back to the signed in account.
+ */
+@Composable
+private fun RepoNameField(vm: MainViewModel) {
+    val login = vm.login
+    if (login == null) {
+        Field("owner/name", vm.repo, vm::editRepo)
+        return
+    }
+    val full = vm.repo.removePrefix("https://github.com/").removePrefix("http://github.com/")
+    val owner = if ('/' in full) full.substringBefore('/') else login
+    val name = if ('/' in full) full.substringAfter('/') else full
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        OutlinedTextField(
+            name,
+            { typed ->
+                val text = typed.removePrefix("https://github.com/").removePrefix("http://github.com/")
+                vm.editRepo(if (text.isEmpty()) "" else if ('/' in text) text else "$owner/$text")
+            },
+            Modifier.fillMaxWidth(),
+            label = { Text(vm.t("اسم المستودع", "Repository name")) },
+            prefix = { Text("$owner/", color = muted) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+        )
+    }
+}
+
 @Composable
 private fun Repository(vm: MainViewModel) {
     var advanced by remember { mutableStateOf(false) }
@@ -469,10 +499,11 @@ private fun Repository(vm: MainViewModel) {
     var search by remember { mutableStateOf("") }
     Section(vm.t("المستودع", "Repository"), R.drawable.gh_repo) {
         Favorites(vm)
-        Field("owner/name", vm.repo, vm::editRepo)
+        RepoNameField(vm)
         if (!vm.newRepo) vm.repoInfo?.let { RepoStats(vm, it) }
         if (!vm.newRepo && vm.repo.isNotBlank()) RepoZipButton(vm)
         if (!vm.newRepo && vm.repo.isNotBlank()) ManageButtons(vm)
+        if (!vm.newRepo) vm.repoInfo?.let { RenameRepoButton(vm, it.fullName) }
         if (!vm.newRepo) vm.repoInfo?.let { DeleteRepoButton(vm, it.fullName) }
         Expander(
             R.drawable.gh_repo,

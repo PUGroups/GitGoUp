@@ -473,6 +473,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().remove("repo").apply()
     }
 
+    suspend fun renameRepository(fullName: String, newName: String) {
+        val value = token ?: throw IOException(t("سجل الدخول أولًا", "Sign in first"))
+        val response = io { GitHubApi(transport, value).raw("PATCH", "/repos/$fullName", mapOf("name" to newName)) }
+        if (!response.ok) throw ApiException(response.status, response.message)
+        val renamed = response.json.asJsonObject["full_name"].asString
+        val index = repos.indexOf(fullName)
+        if (index >= 0) repos[index] = renamed
+        val favorite = favorites.indexOf(fullName)
+        if (favorite >= 0) {
+            favorites[favorite] = renamed
+            prefs.edit().putString("favorites", favorites.joinToString("\n")).apply()
+        }
+        // An open file in the editor must commit to the new address.
+        if (editor.repo == fullName) editor.repo = renamed
+        prefs.edit().putString("repo", renamed).apply()
+        repo = renamed; plan = null
+        refreshRepoInfo() // not pickRepo: the chosen branch stays
+    }
+
     fun reloadRepoInfo() = refreshRepoInfo()
 
     /**
