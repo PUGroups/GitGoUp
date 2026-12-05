@@ -32,7 +32,6 @@ fun RepoZipButton(vm: MainViewModel) {
         },
         modifier = Modifier.fillMaxWidth(),
     ) { IconLabel(R.drawable.gh_zip, vm.t("تنزيل المستودع ZIP", "Download repository ZIP")) }
-    Text(vm.t("الفرع: ", "Branch: ") + "⁦$branch⁩", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
 
     if (browsing) FolderBrowser(vm, onDismiss = { browsing = false }, confirm = vm.t("حفظ هنا", "Save here")) { folder ->
         browsing = false

@@ -1,5 +1,11 @@
 package com.gitpusher.app
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -52,12 +58,14 @@ fun RepoSideList(vm: MainViewModel, onClose: () -> Unit) {
     shown.targetState = !leaving
     val close = { leaving = true }
     LaunchedEffect(shown.currentState, shown.isIdle) { if (leaving && shown.isIdle && !shown.currentState) onClose() }
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val rtl = vm.arabic
+    val direction = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     val scheme = MaterialTheme.colorScheme
     // Sorting is stable, so the others keep GitHub's "recently pushed" order.
     val found = vm.repos.filter { it.contains(search.trim(), ignoreCase = true) }.sortedByDescending { it in vm.favorites }
     val panel = (LocalConfiguration.current.screenWidthDp * 0.84f).dp.coerceAtMost(360.dp)
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        CompositionLocalProvider(LocalLayoutDirection provides direction) {
         Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = close)) {
             AnimatedVisibility(
                 shown, Modifier.align(Alignment.CenterStart),
@@ -67,7 +75,15 @@ fun RepoSideList(vm: MainViewModel, onClose: () -> Unit) {
             Surface(
                 // Taps on the panel itself must not reach the closing area behind it.
                 Modifier.fillMaxHeight().width(panel)
-                    .clickable(remember { MutableInteractionSource() }, indication = null) {},
+                    .clickable(remember { MutableInteractionSource() }, indication = null) {}
+                    // Swiping back towards the edge closes the panel.
+                    .pointerInput(rtl) {
+                        var travelled = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { travelled = 0f },
+                            onDragEnd = { if ((if (rtl) travelled else -travelled) > 80.dp.toPx()) close() },
+                        ) { _, amount -> travelled += amount }
+                    },
                 color = scheme.surface, shape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp),
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,21 +122,14 @@ fun RepoSideList(vm: MainViewModel, onClose: () -> Unit) {
                                     Text(name.substringAfter('/'), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(name.substringBefore('/'), color = scheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
                                 }
-                                IconButton(onClick = { vm.toggleFavorite(name) }) {
-                                    Icon(
-                                        painterResource(R.drawable.gh_star),
-                                        if (favorite) vm.t("إزالة من المفضلة", "Remove from favorites") else vm.t("حفظ في المفضلة", "Add to favorites"),
-                                        Modifier.size(18.dp), tint = if (favorite) Color(0xFFF5A524) else scheme.outlineVariant,
-                                    )
-                                }
+                                FavoriteStar(vm, name, favorite)
                             }
                         }
                     }
-                    HorizontalDivider()
-                    ThemePicker(vm)
                 }
             }
             }
+        }
         }
     }
 }
@@ -142,4 +151,24 @@ private fun AccountRow(vm: MainViewModel, onClose: () -> Unit) {
         confirmButton = { TextButton(onClick = { asking = false; onClose(); vm.logout() }) { Text(vm.t("خروج", "Log out")) } },
         dismissButton = { TextButton(onClick = { asking = false }) { Text(vm.t("إلغاء", "Cancel")) } },
     )
+}
+
+/** Filled amber in a soft circle when saved, an outline otherwise; it pops when switched on. */
+@Composable
+private fun FavoriteStar(vm: MainViewModel, name: String, favorite: Boolean) {
+    val amber = Color(0xFFF5A524)
+    val scale by animateFloatAsState(if (favorite) 1.15f else 1f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessMedium), label = "star")
+    IconButton(onClick = { vm.toggleFavorite(name) }) {
+        Box(
+            Modifier.size(34.dp).background(if (favorite) amber.copy(alpha = 0.16f) else Color.Transparent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painterResource(if (favorite) R.drawable.ic_star_filled else R.drawable.ic_star_line),
+                if (favorite) vm.t("إزالة من المفضلة", "Remove from favorites") else vm.t("حفظ في المفضلة", "Add to favorites"),
+                Modifier.size(20.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+                tint = if (favorite) amber else MaterialTheme.colorScheme.outline,
+            )
+        }
+    }
 }

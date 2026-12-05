@@ -1,5 +1,6 @@
 package com.gitpusher.app
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.IconButton
 import android.graphics.BitmapFactory
 import android.util.LruCache
@@ -54,8 +55,13 @@ fun IconLabel(@DrawableRes icon: Int, text: String) {
 /** App logo and name, with the language switch. */
 @Composable
 fun Header(vm: MainViewModel) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
+        if (vm.login != null) Avatar(
+            vm.avatarUrl, R.drawable.gh_person,
+            Modifier.size(56.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                .clickable(onClickLabel = vm.t("القائمة الجانبية", "Side panel")) { vm.openSide() },
+        ) else Box(
             Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(listOf(Color(0xFF1B2028), Color(0xFF17205E)))),
             contentAlignment = Alignment.Center,
         ) {
@@ -63,14 +69,23 @@ fun Header(vm: MainViewModel) {
             Image(painterResource(R.drawable.ic_logo), contentDescription = null, modifier = Modifier.requiredSize(92.dp))
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(stringResource(R.string.app_name), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text(vm.t("ارفع مشروعك إلى GitHub", "Push your project to GitHub"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Text(stringResource(R.string.app_name), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            val login = vm.login
+            if (login == null) Text(vm.t("ارفع مشروعك إلى GitHub", "Push your project to GitHub"), color = muted, fontSize = 12.sp)
+            else {
+                Text("\u2066@$login\u2069", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val repo = vm.repo.trim().removePrefix("https://github.com/").trimEnd('/').substringAfterLast('/')
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Glyph(R.drawable.gh_repo, MaterialTheme.colorScheme.primary, 12.dp)
+                    Text(
+                        if (repo.isEmpty()) vm.t("لم يُختر مستودع", "No repository") else "\u2066$repo\u2069",
+                        color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
+        ThemeButton(vm)
         DownloadsButton(vm)
-        if (vm.login != null) Avatar(
-            vm.avatarUrl, R.drawable.gh_person,
-            Modifier.size(36.dp).clip(CircleShape).clickable(onClickLabel = vm.t("القائمة الجانبية", "Side panel")) { vm.openSide() },
-        )
         TextButton(onClick = vm::toggleLanguage) { Text(if (vm.arabic) "EN" else "AR") }
     }
 }

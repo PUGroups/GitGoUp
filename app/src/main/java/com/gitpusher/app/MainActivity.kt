@@ -7,6 +7,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.border
@@ -146,10 +154,36 @@ private fun Screen(vm: MainViewModel) {
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         // The editor needs the height while the keyboard is open.
         if (!(typing && tab == AppTab.EDIT && signedIn)) Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { Header(vm) }
+        val barShown = signedIn && !typing
+        val inset = if (barShown) BAR_SPACE else 0.dp
+        // What is behind the floating bar is recorded, so the bar can draw it again blurred.
+        val behind = rememberGraphicsLayer()
+        var behindAt by remember { mutableStateOf(Offset.Zero) }
+        val background = MaterialTheme.colorScheme.background
         Box(Modifier.weight(1f)) {
+        Box(
+            Modifier.fillMaxSize()
+                .onGloballyPositioned { behindAt = it.positionInRoot() }
+                .drawWithContent {
+                    behind.record {
+                        drawRect(background)
+                        this@drawWithContent.drawContent()
+                    }
+                    drawLayer(behind)
+                }
+                // A swipe from the side the panel lives on opens it. Rows that scroll sideways keep their own swipes.
+                .pointerInput(signedIn, vm.arabic) {
+                    if (!signedIn) return@pointerInput
+                    var travelled = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { travelled = 0f },
+                        onDragEnd = { if ((if (vm.arabic) -travelled else travelled) > 80.dp.toPx()) vm.openSide() },
+                    ) { _, amount -> travelled += amount }
+                }
+        ) {
+        CompositionLocalProvider(LocalBarInset provides inset) {
             if (!signedIn) Page {
                 SavedSession(vm)
-                ThemePicker(vm)
                 Account(vm)
                 CoffeeButton(vm)
             } else AnimatedContent(
@@ -194,12 +228,13 @@ private fun Screen(vm: MainViewModel) {
                         }
                     }
                     AppTab.ACTIONS -> Page { ActionsScreen(vm) }
-                    AppTab.EDIT -> EditorScreen(vm)
+                    AppTab.EDIT -> Box(Modifier.fillMaxSize().padding(bottom = LocalBarInset.current)) { EditorScreen(vm) }
                 }
             }
         }
-        AnimatedVisibility(
-            visible = signedIn && !typing,
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = barShown, modifier = Modifier.align(Alignment.BottomCenter),
             enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut(),
         ) {
             val count = (vm.fileList?.files?.size ?: 0) + vm.added.size
@@ -209,8 +244,9 @@ private fun Screen(vm: MainViewModel) {
                     else if (vm.busy) "…" else if (count > 999) "999+" else if (count > 0) "$count" else if (vm.sendTag) "1" else null
                     BubbleItem(item.icon, vm.t(item.ar, item.en), badge)
                 },
-                selected = tab.ordinal,
+                selected = tab.ordinal, behind = behind, behindAt = { behindAt },
             ) { focus.clearFocus(); tab = AppTab.values()[it] }
+        }
         }
     }
     if (vm.sideOpen && signedIn) RepoSideList(vm) { vm.sideOpen = false }
@@ -268,10 +304,15 @@ private fun Screen(vm: MainViewModel) {
     }
 }
 
+/** Room taken by the floating bar at the bottom of the screen. */
+private val BAR_SPACE = 88.dp
+private val LocalBarInset = compositionLocalOf { 0.dp }
+
 @Composable
 private fun Page(scroll: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(bottom = LocalBarInset.current), // the last item can scroll above the floating bar
         verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
     )
 }
