@@ -109,6 +109,7 @@ object Downloads {
             try {
                 previous?.join() // a stopped attempt must let go of the partial file first
                 val saved = withContext(Dispatchers.IO) { save(app, current, address, File(folder), fileName, replace, self!!) }
+                DownloadHistory.add(app, saved)
                 file = saved; state = DownloadState.DONE; announce = true
             } catch (e: CancellationException) {
                 throw e

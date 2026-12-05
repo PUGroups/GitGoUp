@@ -522,6 +522,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         refreshRepoInfo()
     }
 
+    /** The download manager page. */
+    var downloadsOpen by mutableStateOf(false)
+
     /** The side panel with the account and the repositories. */
     var sideOpen by mutableStateOf(false)
 

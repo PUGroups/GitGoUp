@@ -116,6 +116,8 @@ fun RepoSideList(vm: MainViewModel, onClose: () -> Unit) {
                             }
                         }
                     }
+                    HorizontalDivider()
+                    ThemePicker(vm)
                 }
             }
             }

@@ -110,27 +110,6 @@ private suspend fun load(vm: MainViewModel): Snapshot = vm.withRepo { api, base 
     Snapshot(items, lines, running, releases, tags)
 }
 
-/** The saved download folder, the permission it needs, and the progress of the current download. */
-@Composable
-private fun DownloadCard(vm: MainViewModel, storage: StorageAccess) {
-    var browsing by remember { mutableStateOf(false) }
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    ItemCard {
-        Text(vm.t("مكان التنزيل", "Download folder"), fontWeight = FontWeight.Bold)
-        Text("\u2066${vm.downloadDir}\u2069", color = muted, fontSize = 12.sp)
-        FilledTonalButton(onClick = { if (storage.granted) browsing = true else storage.request() }, modifier = Modifier.fillMaxWidth()) {
-            IconLabel(
-                if (storage.granted) R.drawable.gh_folder else R.drawable.gh_key,
-                if (storage.granted) vm.t("تغيير المجلد", "Change folder") else vm.t("طلب إذن التخزين", "Allow storage access"),
-            )
-        }
-    }
-    if (browsing) FolderBrowser(vm, onDismiss = { browsing = false }, confirm = vm.t("حفظ هنا", "Save here")) {
-        browsing = false
-        vm.changeDownloadDir(it)
-    }
-}
-
 @Composable
 fun ActionsScreen(vm: MainViewModel) {
     var data by remember { mutableStateOf<Snapshot?>(null) }
@@ -201,7 +180,6 @@ fun ActionsScreen(vm: MainViewModel) {
     Button(onClick = { removed.clear(); edited.clear(); attempt++ }, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
         IconLabel(R.drawable.gh_sync, vm.t("تحديث", "Refresh"))
     }
-    DownloadCard(vm, storage)
     if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
     error?.let { Text(it, color = danger) }
 
@@ -219,6 +197,7 @@ fun ActionsScreen(vm: MainViewModel) {
         }
     }
 
+    RunWorkflowButton(vm) { attempt++ }
     val loaded = data ?: return
     val snapshot = Snapshot(
         loaded.runs.filterNot { "actions/runs/${it.id}" in removed },
@@ -253,7 +232,18 @@ fun ActionsScreen(vm: MainViewModel) {
                     )
                 }
             }
-            OutlinedButton(
+            if (!run.done) OutlinedButton(
+                onClick = {
+                    act {
+                        vm.withRepo { api, base -> api.call("POST", "$base/actions/runs/${run.id}/cancel") }
+                        Toast.makeText(context, vm.t("طُلب إلغاء البناء", "Cancel requested"), Toast.LENGTH_SHORT).show()
+                        delay(3000)
+                        attempt++
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = danger),
+            ) { IconLabel(R.drawable.gh_x, vm.t("إلغاء البناء", "Cancel build")) }
+            else OutlinedButton(
                 onClick = {
                     rerunning = true
                     act {

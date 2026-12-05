@@ -24,7 +24,12 @@ private class Pull(val number: Int, val title: String, val author: String, val h
 @Composable
 fun ManageButtons(vm: MainViewModel) {
     var pulls by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { pulls = true }, modifier = Modifier.fillMaxWidth()) { IconLabel(R.drawable.gh_branch, "Pull requests") }
+    var history by remember { mutableStateOf(false) }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        OutlinedButton(onClick = { pulls = true }, modifier = Modifier.weight(1f)) { IconLabel(R.drawable.gh_branch, "Pull requests") }
+        OutlinedButton(onClick = { history = true }, modifier = Modifier.weight(1f)) { IconLabel(R.drawable.gh_commit, "Commits") }
+    }
+    if (history) CommitsSheet(vm) { history = false }
     if (pulls) PullsDialog(vm) { pulls = false }
 }
 

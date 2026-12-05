@@ -166,7 +166,6 @@ private fun Screen(vm: MainViewModel) {
                     AppTab.ACCOUNT -> Page {
                         CoffeeButton(vm)
                         Account(vm)
-                        ThemePicker(vm)
                     }
                     AppTab.REPO -> Page { Repository(vm) }
                     AppTab.PUSH -> Column(Modifier.fillMaxSize()) {
@@ -215,7 +214,12 @@ private fun Screen(vm: MainViewModel) {
         }
     }
     if (vm.sideOpen && signedIn) RepoSideList(vm) { vm.sideOpen = false }
+    // Drawn over the tabs, so they keep their state underneath.
+    AnimatedVisibility(visible = vm.downloadsOpen, enter = slideInVertically { it / 6 } + fadeIn(), exit = slideOutVertically { it / 6 } + fadeOut()) {
+        DownloadsPage(vm)
+    }
     ConflictHost(vm)
+    UpdateHost(vm)
     val storage = rememberStorageAccess()
     if (vm.askStorage && !storage.granted) AppDialog(
         icon = R.drawable.gh_key, tone = Color(0xFFF5A524),
@@ -431,6 +435,7 @@ private fun Account(vm: MainViewModel) {
         TokenOption(vm)
     }
     ConnectionBackup(vm)
+    UpdateCard(vm)
     DeveloperCard(vm)
 }
 
@@ -488,23 +493,6 @@ private fun TokenOption(vm: MainViewModel) {
             Text(vm.t("بناء توكن Fine-grained", "Create fine-grained token"))
         }
         Text(vm.t("للتوكن Fine-grained: فعّل Contents و Workflows بصلاحية Read and write.", "Fine-grained: grant Contents and Workflows read and write."), color = muted, fontSize = 12.sp)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ThemePicker(vm: MainViewModel) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(
-            ThemeMode.SYSTEM to vm.t("النظام", "System"),
-            ThemeMode.LIGHT to vm.t("فاتح", "Light"),
-            ThemeMode.DARK to vm.t("داكن", "Dark"),
-        ).forEach { (mode, label) ->
-            FilterChip(
-                selected = vm.theme == mode, onClick = { vm.changeTheme(mode) },
-                label = { Text(label, Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, modifier = Modifier.weight(1f),
-            )
-        }
     }
 }
 
@@ -571,6 +559,7 @@ private fun Repository(vm: MainViewModel) {
         if (vm.newRepo) NewRepoPanel(vm)
         GroupTitle(vm.t("إعدادات الرفع", "Upload settings"))
         Field(vm.t("الفرع", "Branch"), vm.branch, vm::editBranch)
+        if (!vm.newRepo && vm.repo.isNotBlank()) BranchButton(vm)
         Field(vm.t("رسالة الـ commit", "Commit message"), vm.message, { vm.message = it })
         Expander(R.drawable.gh_commit, vm.t("خيارات متقدمة", "Advanced options"), vm.t("اسم وبريد صاحب الـ commit", "Commit author name and email"), advanced) { advanced = !advanced }
         if (advanced) {
