@@ -25,7 +25,9 @@ class OkTransport : Transport {
         val type = (headers["Content-Type"] ?: "application/json; charset=utf-8").toMediaType()
         val request = Request.Builder().url(url).apply {
             headers.forEach { (k, v) -> header(k, v) }
-            method(method, body?.toByteArray()?.toRequestBody(type))
+            // OkHttp refuses POST, PUT and PATCH without a body; GitHub's re-run and cancel take none.
+            val bytes = body?.toByteArray() ?: if (method in setOf("POST", "PUT", "PATCH")) ByteArray(0) else null
+            method(method, bytes?.toRequestBody(type))
         }.build()
         client.newCall(request).execute().use { res ->
             return HttpResult(res.code, res.body?.string().orEmpty(), res.headers.names().associate { it.lowercase() to res.header(it).orEmpty() })
