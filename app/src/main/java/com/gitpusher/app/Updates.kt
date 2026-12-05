@@ -117,7 +117,7 @@ fun UpdateHost(vm: MainViewModel) {
     val start = rememberUpdateStart(vm)
     LaunchedEffect(Unit) { Updates.checkDaily(context.applicationContext) }
     val update = Updates.available
-    if (Updates.announce && update != null) AlertDialog(
+    if (Updates.announce && update != null) GlassAlert(
         onDismissRequest = { Updates.announce = false },
         title = { Text(vm.t("إصدار جديد ", "New version ") + update.version) },
         text = { Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) { Markdown(update.notes, withoutHtml = true) } },

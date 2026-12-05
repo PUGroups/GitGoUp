@@ -1,5 +1,6 @@
 package com.gitpusher.app
 
+import androidx.compose.foundation.BorderStroke
 import java.util.Date
 import java.text.DateFormat
 import java.io.File
@@ -124,7 +125,7 @@ fun DownloadsPage(vm: MainViewModel) {
     BackHandler { vm.downloadsOpen = false }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(Modifier.fillMaxSize().wallpaper(), color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { vm.downloadsOpen = false }) {
@@ -188,7 +189,7 @@ fun DownloadsPage(vm: MainViewModel) {
         browsing = false
         vm.changeDownloadDir(it)
     }
-    if (clearing) AlertDialog(
+    if (clearing) GlassAlert(
         onDismissRequest = { clearing = false },
         title = { Text(vm.t("تنظيف السجل؟", "Clear history?")) },
         text = { Text(vm.t("تُمسح القائمة فقط، وتبقى الملفات في الهاتف.", "Only the list is cleared. The files stay on your phone.")) },
@@ -196,7 +197,7 @@ fun DownloadsPage(vm: MainViewModel) {
         dismissButton = { TextButton(onClick = { clearing = false }) { Text(vm.t("إلغاء", "Cancel")) } },
     )
     deleting?.let { record ->
-        AlertDialog(
+        GlassAlert(
             onDismissRequest = { deleting = null },
             title = { Text(vm.t("حذف التنزيل", "Remove download")) },
             text = { Text("\u2066${File(record.path).name}\u2069") },
@@ -220,7 +221,7 @@ fun DownloadsPage(vm: MainViewModel) {
 
 @Composable
 private fun PageCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = frosted()), border = BorderStroke(1.dp, frostedEdge())) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
 }

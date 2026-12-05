@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -174,7 +175,7 @@ private fun above(tree: Map<String, List<RepoEntry>>?, path: String): String {
 
 /** The management tab: browse the chosen branch, edit, rename or delete files and folders. */
 @Composable
-private fun Explorer(vm: MainViewModel, onEdit: (String) -> Unit) {
+private fun Explorer(vm: MainViewModel, bottomInset: Dp, onEdit: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val repo = vm.repoName()
     val branch = vm.branch.trim().ifEmpty { "main" }
@@ -253,7 +254,7 @@ private fun Explorer(vm: MainViewModel, onEdit: (String) -> Unit) {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { vm.editor.folder = above(tree, path) }, enabled = path.isNotEmpty()) {
-                Icon(painterResource(R.drawable.gh_up), vm.t("المجلد الأعلى", "Parent folder"), Modifier.size(18.dp))
+                Icon(painterResource(R.drawable.ic_back_turn), vm.t("المجلد الأعلى", "Parent folder"), Modifier.size(22.dp))
             }
             Column(Modifier.weight(1f)) {
                 MovingText("$repo @ $branch")
@@ -269,13 +270,16 @@ private fun Explorer(vm: MainViewModel, onEdit: (String) -> Unit) {
             TextButton(onClick = { attempt++ }) { Text(vm.t("إعادة المحاولة", "Retry")) }
         }
         if (entries?.isEmpty() == true) Text(vm.t("لا توجد ملفات", "No files"), color = scheme.onSurfaceVariant)
-        LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyColumn(
+            Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = bottomInset),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             items(entries.orEmpty(), key = { it.path }) { entry ->
                 // A chain of single folders is one row, such as src/main/java.
                 val target = if (entry.isFolder) tree?.let { deepest(it, entry.path) } ?: entry.path else entry.path
                 val label = if (path.isEmpty()) target else target.removePrefix("$path/")
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surface)
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(frosted(scheme.surface))
                         .clickable(enabled = entry.isFolder) { vm.editor.folder = target }.padding(start = 12.dp, top = 2.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -360,7 +364,7 @@ private fun RowScope.Tool(icon: Int, label: String, enabled: Boolean = true, sel
 }
 
 @Composable
-fun EditorScreen(vm: MainViewModel) {
+fun EditorScreen(vm: MainViewModel, bottomInset: Dp = 0.dp) {
     val state = vm.editor
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -388,13 +392,13 @@ fun EditorScreen(vm: MainViewModel) {
 
     // No file open: the tab is the file manager.
     if (state.path == null) {
-        Explorer(vm) { picked -> scope.launch { open(vm, picked) } }
+        Explorer(vm, bottomInset) { picked -> scope.launch { open(vm, picked) } }
         return
     }
     BackHandler { leave { state.close(); searching = false } }
 
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val path = state.path
         // Four equal tiles that always fit, so none is scrolled out of sight.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -411,7 +415,7 @@ fun EditorScreen(vm: MainViewModel) {
         if (state.loading || state.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (path != null) {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(scheme.surface).padding(horizontal = 12.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(frosted(scheme.surface)).padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Column(Modifier.weight(1f)) {
@@ -427,7 +431,7 @@ fun EditorScreen(vm: MainViewModel) {
             if (searching) {
                 val count = remember(query, matchCase, state.edits) { findAll(state.text, query, !matchCase).size }
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(scheme.surface).padding(10.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(frosted(scheme.surface)).padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

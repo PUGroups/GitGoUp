@@ -31,7 +31,7 @@ fun RepoBrowser(vm: MainViewModel, onClose: () -> Unit) {
         }
     }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    AlertDialog(
+    GlassAlert(
         onDismissRequest = onClose,
         title = {
             Column {

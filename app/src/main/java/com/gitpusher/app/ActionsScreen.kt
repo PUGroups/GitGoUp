@@ -1,5 +1,6 @@
 package com.gitpusher.app
 
+import androidx.compose.foundation.BorderStroke
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.net.Uri
@@ -360,7 +361,7 @@ fun ActionsScreen(vm: MainViewModel) {
 
 @Composable
 private fun ItemCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = frosted()), border = BorderStroke(1.dp, frostedEdge())) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
     }
 }
@@ -478,7 +479,8 @@ private fun LogDialog(vm: MainViewModel, run: RunItem, onClose: () -> Unit) {
     }
     val part = log?.let { listOf(it.errors, it.warnings, it.full)[view] }
     Dialog(onDismissRequest = onClose) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF0D1117)).padding(12.dp)) {
+        LightDim()
+        Column(glassModifier().fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(glass(Color(0xFF0D1117))).padding(12.dp)) {
             Text("⁦#${run.number} ${run.name}⁩", color = plain, fontWeight = FontWeight.Bold)
             if (log == null && failure == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))
             failure?.let { Text(it, color = red, fontSize = 12.sp) }

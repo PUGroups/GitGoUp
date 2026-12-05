@@ -182,7 +182,7 @@ private fun AccountRow(vm: MainViewModel, onClose: () -> Unit) {
             Icon(painterResource(R.drawable.gh_sign_out), vm.t("تسجيل الخروج", "Log out"), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
         }
     }
-    if (asking) AlertDialog(
+    if (asking) GlassAlert(
         onDismissRequest = { asking = false },
         title = { Text(vm.t("تسجيل الخروج؟", "Log out?")) },
         confirmButton = { TextButton(onClick = { asking = false; onClose(); vm.logout() }) { Text(vm.t("خروج", "Log out")) } },

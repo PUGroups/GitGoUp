@@ -1,5 +1,6 @@
 package com.gitpusher.app
 
+import androidx.compose.foundation.BorderStroke
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ActivityNotFoundException
@@ -34,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.compose.ui.draw.blur
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.DrawableRes
@@ -77,7 +79,7 @@ import com.gitpusher.app.core.Mode
 import com.gitpusher.app.core.PlannedFile
 
 private val darkColors = darkColorScheme(
-    primary = Color(0xFF5AAEFF), onPrimary = Color(0xFF06142E), background = Color(0xFF1B2028), onBackground = Color(0xFFF2F6FF),
+    primary = Color(0xFF5AAEFF), onPrimary = Color(0xFF06142E), background = Color(0xFF1C2A3D), onBackground = Color(0xFFF2F6FF),
     surface = Color(0xFF232A36), onSurface = Color(0xFFF2F6FF), surfaceVariant = Color(0xFF2D3544), onSurfaceVariant = Color(0xFFA3AFC4),
     secondary = Color(0xFFA78BFA), onSecondary = Color(0xFF1E0F4D), secondaryContainer = Color(0xFF2E2A72), onSecondaryContainer = Color(0xFFE2E0FF),
     error = Color(0xFFFF8A80), outline = Color(0xFF66738C),
@@ -123,7 +125,10 @@ class MainActivity : ComponentActivity() {
             }
             MaterialTheme(colorScheme = scheme) {
                 CompositionLocalProvider(LocalLayoutDirection provides if (vm.arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Screen(vm) }
+                    // The app is blurred behind any open dialog (Android 12+; ignored on older phones).
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        Box(Modifier.fillMaxSize().wallpaper().then(if (Glass.open.isEmpty()) Modifier else Modifier.blur(16.dp))) { Screen(vm) }
+                    }
                 }
             }
         }
@@ -153,13 +158,13 @@ private fun Screen(vm: MainViewModel) {
 
     // The whole screen is recorded while the side panel is open, for its frosted background.
     val screen = rememberGraphicsLayer()
-    val screenColor = MaterialTheme.colorScheme.background
+    val wallpaper = rememberWallpaper()
     Column(
         Modifier.fillMaxSize()
             .drawWithContent {
                 if (vm.sideOpen) {
                     screen.record {
-                        drawRect(screenColor)
+                        wallpaper(Offset.Zero)
                         this@drawWithContent.drawContent()
                     }
                     drawLayer(screen)
@@ -174,14 +179,13 @@ private fun Screen(vm: MainViewModel) {
         // What is behind the floating bar is recorded, so the bar can draw it again blurred.
         val behind = rememberGraphicsLayer()
         var behindAt by remember { mutableStateOf(Offset.Zero) }
-        val background = MaterialTheme.colorScheme.background
         Box(Modifier.weight(1f)) {
         Box(
             Modifier.fillMaxSize()
                 .onGloballyPositioned { behindAt = it.positionInRoot() }
                 .drawWithContent {
                     behind.record {
-                        drawRect(background)
+                        wallpaper(behindAt)
                         this@drawWithContent.drawContent()
                     }
                     drawLayer(behind)
@@ -243,7 +247,7 @@ private fun Screen(vm: MainViewModel) {
                         }
                     }
                     AppTab.ACTIONS -> Page { ActionsScreen(vm) }
-                    AppTab.EDIT -> Box(Modifier.fillMaxSize().padding(bottom = LocalBarInset.current)) { EditorScreen(vm) }
+                    AppTab.EDIT -> EditorScreen(vm, LocalBarInset.current)
                 }
             }
         }
@@ -421,7 +425,7 @@ private fun GroupTitle(text: String) {
 
 @Composable
 internal fun Section(title: String, @DrawableRes icon: Int, hint: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = frosted()), border = BorderStroke(1.dp, frostedEdge())) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {

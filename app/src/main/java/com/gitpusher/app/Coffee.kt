@@ -102,7 +102,8 @@ private fun CoffeeDialog(vm: MainViewModel, onClose: () -> Unit) {
     var wallet by remember { mutableStateOf(wallets.first()) }
     var confirming by remember { mutableStateOf<Wallet?>(null) }
     Dialog(onDismissRequest = onClose) {
-        Surface(shape = RoundedCornerShape(28.dp), color = scheme.surface) {
+        LightDim()
+        Surface(glassModifier(), shape = RoundedCornerShape(28.dp), color = glass(scheme.surface), contentColor = scheme.onSurface) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     SiteIcon("buymeacoffee.com", "Buy Me a Coffee", Modifier.size(28.dp).clip(RoundedCornerShape(6.dp))) { Glyph(R.drawable.ic_cup, coffee, 26.dp) }

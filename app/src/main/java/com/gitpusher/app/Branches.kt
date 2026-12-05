@@ -103,7 +103,7 @@ private fun BranchSheet(vm: MainViewModel, onClose: () -> Unit) {
     }
 
     deleting?.let { branch ->
-        AlertDialog(
+        GlassAlert(
             onDismissRequest = { deleting = null },
             title = { Text(vm.t("حذف الفرع؟", "Delete branch?")) },
             text = { Text("\u2066$branch\u2069\n" + vm.t("قد تضيع الـ commits غير المدمجة.", "Unmerged commits may be lost.")) },

@@ -113,7 +113,7 @@ private fun CommitDialog(vm: MainViewModel, branch: String, commit: CommitItem, 
         ) { IconLabel(R.drawable.gh_undo, vm.t("التراجع عن هذا الـ commit", "Revert this commit")) }
     }
 
-    if (asking) AlertDialog(
+    if (asking) GlassAlert(
         onDismissRequest = { asking = false },
         title = { Text(vm.t("تأكيد التراجع", "Confirm revert")) },
         text = {

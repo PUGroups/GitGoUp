@@ -68,7 +68,7 @@ fun StorageCard(vm: MainViewModel) {
     val scheme = MaterialTheme.colorScheme
     Card(
         Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = scheme.errorContainer, contentColor = scheme.onErrorContainer),
+        colors = CardDefaults.cardColors(containerColor = frosted(scheme.errorContainer), contentColor = scheme.onErrorContainer),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(vm.t("إذن التخزين غير ممنوح", "Storage access is not granted"), fontWeight = FontWeight.Bold)
@@ -85,7 +85,7 @@ fun FolderBrowser(vm: MainViewModel, onDismiss: () -> Unit, confirm: String? = n
     val children = remember(folder) {
         folder.listFiles()?.filter { it.isDirectory }?.sortedBy { it.name.lowercase() }.orEmpty()
     }
-    AlertDialog(
+    GlassAlert(
         onDismissRequest = onDismiss,
         title = { Text(if (folder == root) vm.t("ذاكرة الهاتف", "Phone storage") else folder.name) },
         text = {

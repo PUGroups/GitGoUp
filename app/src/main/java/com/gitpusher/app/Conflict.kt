@@ -40,7 +40,7 @@ fun ConflictDialog(
     val applyAll = all && remaining > 1
     val clean = typed.trim()
     val valid = clean.isNotEmpty() && clean != "." && clean != ".." && clean.none { it in "\\/:*?\"<>|" || it < ' ' } && !taken(clean)
-    AlertDialog(
+    GlassAlert(
         onDismissRequest = { onSkip(true) },
         icon = { Glyph(R.drawable.gh_alert, Color(0xFFF5A524), 28.dp) },
         title = { Text(vm.t("الملف موجود مسبقًا", "File already exists")) },

@@ -36,7 +36,8 @@ fun ManageButtons(vm: MainViewModel) {
 @Composable
 internal fun Sheet(title: String, onClose: () -> Unit, closeLabel: String, content: @Composable ColumnScope.() -> Unit) {
     Dialog(onDismissRequest = onClose) {
-        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface) {
+        LightDim()
+        Surface(glassModifier(), shape = RoundedCornerShape(24.dp), color = glass(MaterialTheme.colorScheme.surface), contentColor = MaterialTheme.colorScheme.onSurface) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)

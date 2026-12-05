@@ -65,7 +65,8 @@ fun DiffDialog(vm: MainViewModel, file: PlannedFile, onClose: () -> Unit) {
     }
     val text = Color(0xFFC9D1D9)
     Dialog(onDismissRequest = onClose) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFF0D1117)).padding(12.dp)) {
+        LightDim()
+        Column(glassModifier().fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(glass(Color(0xFF0D1117))).padding(12.dp)) {
             Text("⁦${file.path}⁩", color = text, fontWeight = FontWeight.Bold)
             val current = result
             if (current == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 8.dp))

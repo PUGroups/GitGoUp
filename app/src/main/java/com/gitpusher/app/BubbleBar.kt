@@ -94,7 +94,7 @@ fun StepSwitch(steps: List<Pair<Int, String>>, selected: Int, onSelect: (Int) ->
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            .background(scheme.surfaceVariant, RoundedCornerShape(18.dp)).padding(4.dp),
+            .background(frosted(scheme.surfaceVariant), RoundedCornerShape(18.dp)).padding(4.dp),
     ) {
         steps.forEachIndexed { index, (icon, label) ->
             val active = index == selected

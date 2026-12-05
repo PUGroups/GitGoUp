@@ -28,7 +28,8 @@ fun AppDialog(
 ) {
     val shape = RoundedCornerShape(28.dp)
     Dialog(onDismissRequest = onDismiss) {
-        Surface(Modifier.fillMaxWidth().border(1.dp, tone.copy(alpha = 0.55f), shape), shape = shape, color = MaterialTheme.colorScheme.surface) {
+        LightDim()
+        Surface(glassModifier().fillMaxWidth().border(1.dp, tone.copy(alpha = 0.55f), shape), shape = shape, color = glass(MaterialTheme.colorScheme.surface), contentColor = MaterialTheme.colorScheme.onSurface) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(tone.copy(alpha = 0.28f), Color.Transparent))).padding(top = 24.dp, bottom = 8.dp),
@@ -64,7 +65,7 @@ fun SavedSession(vm: MainViewModel) {
     val scheme = MaterialTheme.colorScheme
     Card(
         Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = scheme.secondaryContainer, contentColor = scheme.onSecondaryContainer),
+        colors = CardDefaults.cardColors(containerColor = frosted(scheme.secondaryContainer), contentColor = scheme.onSecondaryContainer),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
