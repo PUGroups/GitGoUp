@@ -1,6 +1,5 @@
 package com.gitpusher.app
 
-import androidx.compose.foundation.BorderStroke
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ActivityNotFoundException
@@ -425,7 +424,7 @@ private fun GroupTitle(text: String) {
 
 @Composable
 internal fun Section(title: String, @DrawableRes icon: Int, hint: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = frosted()), border = BorderStroke(1.dp, frostedEdge())) {
+    Card(Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(24.dp), MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {

@@ -1,6 +1,5 @@
 package com.gitpusher.app
 
-import androidx.compose.foundation.BorderStroke
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.animation.core.*
@@ -36,7 +35,7 @@ fun ProgressCard(vm: MainViewModel) {
     val uri = LocalUriHandler.current
     val scheme = MaterialTheme.colorScheme
     val done = vm.result
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = frosted(scheme.surface)), border = BorderStroke(1.dp, frostedEdge())) {
+    Card(Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(24.dp), scheme.surface), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = scheme.onSurface)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 when {

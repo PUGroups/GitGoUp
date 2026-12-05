@@ -279,7 +279,7 @@ private fun Explorer(vm: MainViewModel, bottomInset: Dp, onEdit: (String) -> Uni
                 val target = if (entry.isFolder) tree?.let { deepest(it, entry.path) } ?: entry.path else entry.path
                 val label = if (path.isEmpty()) target else target.removePrefix("$path/")
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(frosted(scheme.surface))
+                    Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(14.dp), scheme.surface)
                         .clickable(enabled = entry.isFolder) { vm.editor.folder = target }.padding(start = 12.dp, top = 2.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -415,7 +415,7 @@ fun EditorScreen(vm: MainViewModel, bottomInset: Dp = 0.dp) {
         if (state.loading || state.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (path != null) {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(frosted(scheme.surface)).padding(horizontal = 12.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(14.dp), scheme.surface).padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Column(Modifier.weight(1f)) {
@@ -431,7 +431,7 @@ fun EditorScreen(vm: MainViewModel, bottomInset: Dp = 0.dp) {
             if (searching) {
                 val count = remember(query, matchCase, state.edits) { findAll(state.text, query, !matchCase).size }
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(frosted(scheme.surface)).padding(10.dp),
+                    Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(16.dp), scheme.surface).padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

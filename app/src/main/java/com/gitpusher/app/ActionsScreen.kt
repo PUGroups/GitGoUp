@@ -1,6 +1,5 @@
 package com.gitpusher.app
 
-import androidx.compose.foundation.BorderStroke
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.net.Uri
@@ -361,7 +360,7 @@ fun ActionsScreen(vm: MainViewModel) {
 
 @Composable
 private fun ItemCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = frosted()), border = BorderStroke(1.dp, frostedEdge())) {
+    Card(Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
     }
 }

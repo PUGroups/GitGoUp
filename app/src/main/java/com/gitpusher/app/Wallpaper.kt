@@ -1,5 +1,14 @@
 package com.gitpusher.app
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.border
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -21,11 +30,12 @@ import kotlin.math.roundToInt
 
 /** The doodle background, tinted for the theme. [at] is where the drawing area starts inside the window. */
 @Composable
-fun rememberWallpaper(): DrawScope.(at: Offset) -> Unit {
-    val image = ImageBitmap.imageResource(R.drawable.bg_doodle)
+fun rememberWallpaper(blurred: Boolean = false): DrawScope.(at: Offset) -> Unit {
+    val image = ImageBitmap.imageResource(if (blurred) R.drawable.bg_doodle_blur else R.drawable.bg_doodle)
     val view = LocalView.current
     val base = MaterialTheme.colorScheme.background
-    val tint = if (base.luminance() < 0.5f) Color(0xFF9CC2EF).copy(alpha = 0.30f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+    val tint = if (base.luminance() < 0.5f) Color(0xFF9CC2EF).copy(alpha = if (blurred) 0.75f else 0.30f)
+        else MaterialTheme.colorScheme.primary.copy(alpha = if (blurred) 0.45f else 0.16f)
     return remember(image, view, base, tint) {
         { at ->
             drawRect(base)
@@ -49,11 +59,18 @@ fun Modifier.wallpaper(): Modifier {
     return drawBehind { draw(Offset.Zero) }
 }
 
-/** The see-through fill of the cards, so the background shows through them. */
+/**
+ * Frosted glass for a card: the background behind it, blurred, under a see-through [color].
+ * The blurred copy is a ready made picture, so it scrolls smoothly and works on every Android version.
+ */
 @Composable
-fun frosted(color: Color = MaterialTheme.colorScheme.surface): Color =
-    color.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) 0.60f else 0.68f)
-
-/** The thin light edge that makes a card read as glass. */
-@Composable
-fun frostedEdge(): Color = MaterialTheme.colorScheme.outline.copy(alpha = 0.30f)
+fun Modifier.frostedGlass(shape: Shape, color: Color = MaterialTheme.colorScheme.surface): Modifier {
+    val draw = rememberWallpaper(blurred = true)
+    var at by remember { mutableStateOf(Offset.Zero) }
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val fill = color.copy(alpha = if (dark) 0.52f else 0.60f)
+    return onGloballyPositioned { at = it.positionInRoot() }
+        .clip(shape)
+        .drawBehind { draw(at); drawRect(fill) }
+        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.30f), shape)
+}

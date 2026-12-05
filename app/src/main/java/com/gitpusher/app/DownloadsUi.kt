@@ -1,6 +1,5 @@
 package com.gitpusher.app
 
-import androidx.compose.foundation.BorderStroke
 import java.util.Date
 import java.text.DateFormat
 import java.io.File
@@ -221,7 +220,7 @@ fun DownloadsPage(vm: MainViewModel) {
 
 @Composable
 private fun PageCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = frosted()), border = BorderStroke(1.dp, frostedEdge())) {
+    Card(Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(20.dp), MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }
 }

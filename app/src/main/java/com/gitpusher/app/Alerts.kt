@@ -64,8 +64,8 @@ fun SavedSession(vm: MainViewModel) {
     if (!vm.hasSavedSession && !vm.signingIn) return
     val scheme = MaterialTheme.colorScheme
     Card(
-        Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = frosted(scheme.secondaryContainer), contentColor = scheme.onSecondaryContainer),
+        Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(24.dp), scheme.secondaryContainer), shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = scheme.onSecondaryContainer),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

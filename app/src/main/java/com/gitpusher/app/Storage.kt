@@ -1,5 +1,6 @@
 package com.gitpusher.app
 
+import androidx.compose.ui.graphics.Color
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -67,8 +68,8 @@ fun StorageCard(vm: MainViewModel) {
     if (storage.granted) return
     val scheme = MaterialTheme.colorScheme
     Card(
-        Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = frosted(scheme.errorContainer), contentColor = scheme.onErrorContainer),
+        Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(20.dp), scheme.errorContainer), shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = scheme.onErrorContainer),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(vm.t("إذن التخزين غير ممنوح", "Storage access is not granted"), fontWeight = FontWeight.Bold)
