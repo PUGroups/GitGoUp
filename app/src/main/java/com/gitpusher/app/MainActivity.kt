@@ -74,18 +74,6 @@ import android.os.Build
 import com.gitpusher.app.core.Mode
 import com.gitpusher.app.core.PlannedFile
 
-private val darkColors = darkColorScheme(
-    primary = Color(0xFF5AAEFF), onPrimary = Color(0xFF06142E), background = Color(0xFF1C2A3D), onBackground = Color(0xFFF2F6FF),
-    surface = Color(0xFF232A36), onSurface = Color(0xFFF2F6FF), surfaceVariant = Color(0xFF2D3544), onSurfaceVariant = Color(0xFFA3AFC4),
-    secondary = Color(0xFFA78BFA), onSecondary = Color(0xFF1E0F4D), secondaryContainer = Color(0xFF2E2A72), onSecondaryContainer = Color(0xFFE2E0FF),
-    error = Color(0xFFFF8A80), outline = Color(0xFF66738C),
-)
-private val lightColors = lightColorScheme(
-    primary = Color(0xFF2557C7), onPrimary = Color.White, background = Color(0xFFF3F6FC), onBackground = Color(0xFF161B26),
-    surface = Color.White, onSurface = Color(0xFF161B26), surfaceVariant = Color(0xFFE6EBF5), onSurfaceVariant = Color(0xFF505B70),
-    secondary = Color(0xFF6D3FD1), onSecondary = Color.White, secondaryContainer = Color(0xFFE5E0FF), onSecondaryContainer = Color(0xFF221266),
-    error = Color(0xFFB3261E), outline = Color(0xFF7C879C),
-)
 private val muted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 private val accent: Color @Composable get() = MaterialTheme.colorScheme.primary
 
@@ -100,16 +88,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val dark = when (vm.theme) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-            }
-            val base = if (dark) darkColors else lightColors
-            val scheme = base.copy(
-                surfaceContainerLowest = base.surface, surfaceContainerLow = base.surface, surfaceContainer = base.surface,
-                surfaceContainerHigh = base.surface, surfaceContainerHighest = base.surfaceVariant,
+            val system = isSystemInDarkTheme()
+            val pal = palFor(
+                when (vm.theme) {
+                    ThemeMode.SYSTEM -> if (system) 1 else 2
+                    ThemeMode.AMOLED -> 0
+                    ThemeMode.DARK -> 1
+                    ThemeMode.LIGHT -> 2
+                },
+                vm.themeColor,
             )
+            val dark = !pal.light
+            val scheme = schemeOf(pal)
             SideEffect {
                 // Keep the system bars readable in both themes.
                 window.statusBarColor = scheme.background.toArgb()
@@ -122,7 +112,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(
                 colorScheme = scheme,
                 // Pixel style: large soft corners.
-                shapes = Shapes(extraSmall = RoundedCornerShape(14.dp), small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(28.dp), extraLarge = RoundedCornerShape(32.dp)),
+                shapes = Shapes(extraSmall = RoundedCornerShape(20.dp), small = RoundedCornerShape(20.dp), medium = RoundedCornerShape(24.dp), large = RoundedCornerShape(28.dp), extraLarge = RoundedCornerShape(32.dp)),
             ) {
                 CompositionLocalProvider(LocalLayoutDirection provides if (vm.arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     // The app is blurred behind any open dialog (Android 12+; ignored on older phones).
@@ -173,7 +163,7 @@ private fun Screen(vm: MainViewModel) {
             .safeDrawingPadding()
     ) {
         // The editor needs the height while the keyboard is open.
-        if (!(typing && tab == AppTab.EDIT && signedIn)) Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).frostedGlass(RoundedCornerShape(26.dp)).padding(horizontal = 6.dp, vertical = 4.dp)) { Header(vm) }
+        if (!(typing && tab == AppTab.EDIT && signedIn)) Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { Header(vm) }
         val barShown = signedIn && !typing
         val inset = if (barShown) BAR_SPACE else 0.dp
         // What is behind the floating bar is recorded, so the bar can draw it again blurred.
@@ -188,7 +178,8 @@ private fun Screen(vm: MainViewModel) {
                         wallpaper(behindAt)
                         this@drawWithContent.drawContent()
                     }
-                    drawLayer(behind)
+                    // Only the content goes on screen: the window's own background shows through.
+                    drawContent()
                 }
                 // A swipe from the side the panel lives on opens it. Rows that scroll sideways keep their own swipes.
                 .pointerInput(signedIn, vm.arabic) {
@@ -425,11 +416,11 @@ private fun GroupTitle(text: String) {
 
 @Composable
 internal fun Section(title: String, @DrawableRes icon: Int, hint: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(24.dp), MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface)) {
+    Card(Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(28.dp), MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                    Glyph(icon, tint = MaterialTheme.colorScheme.onSecondaryContainer, size = 18.dp)
+                Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                    Glyph(icon, tint = MaterialTheme.colorScheme.primary, size = 22.dp)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -495,6 +486,7 @@ private fun Account(vm: MainViewModel) {
         TokenOption(vm)
     }
     ConnectionBackup(vm)
+    AppearanceCard(vm)
     UpdateCard(vm)
     DeveloperCard(vm)
 }

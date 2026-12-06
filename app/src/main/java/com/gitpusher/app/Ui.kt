@@ -62,14 +62,14 @@ fun Header(vm: MainViewModel) {
             Modifier.size(56.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
                 .clickable(onClickLabel = vm.t("القائمة الجانبية", "Side panel")) { vm.openSide() },
         ) else Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(listOf(Color(0xFF1B2028), Color(0xFF17205E)))),
+            Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(listOf(Color(0xFF0E1419), Color(0xFF17205E)))),
             contentAlignment = Alignment.Center,
         ) {
             // The drawable keeps the launcher safe zone, so it is drawn larger than its box.
             Image(painterResource(R.drawable.ic_logo), contentDescription = null, modifier = Modifier.requiredSize(92.dp))
         }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(stringResource(R.string.app_name), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.app_name), fontSize = 26.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = FontWeight.Medium)
             val login = vm.login
             if (login == null) Text(vm.t("ارفع مشروعك إلى GitHub", "Push your project to GitHub"), color = muted, fontSize = 12.sp)
             else {

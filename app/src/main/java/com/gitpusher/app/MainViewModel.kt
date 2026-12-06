@@ -30,7 +30,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemeMode { SYSTEM, AMOLED, DARK, LIGHT }
 
 class RepoInfo(
     val fullName: String, val avatarUrl: String, val description: String?, val isPrivate: Boolean,
@@ -67,6 +67,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     var theme by mutableStateOf(ThemeMode.values().firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemeMode.DARK)
         private set
+    var themeColor by mutableStateOf(ThemeColor.values().firstOrNull { it.name == prefs.getString("theme_color", null) } ?: ThemeColor.SKY)
+    init {
+        Backdrop.choice = prefs.getInt("wallpaper", 0)
+        Backdrop.glow = prefs.getBoolean("wallpaper_glow", false)
+    }
+    fun changeWallpaper(value: Int) { Backdrop.choice = value; prefs.edit().putInt("wallpaper", value).apply() }
+    fun changeWallpaperGlow(value: Boolean) { Backdrop.glow = value; prefs.edit().putBoolean("wallpaper_glow", value).apply() }
+    fun changeThemeColor(value: ThemeColor) { themeColor = value; prefs.edit().putString("theme_color", value.name).apply() }
     fun changeTheme(value: ThemeMode) { theme = value; prefs.edit().putString("theme", value.name).apply() }
     var loadingRepos by mutableStateOf(false)
         private set

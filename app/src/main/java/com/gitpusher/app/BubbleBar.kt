@@ -1,5 +1,7 @@
 package com.gitpusher.app
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -38,24 +40,26 @@ import androidx.compose.ui.unit.sp
 class BubbleItem(@DrawableRes val icon: Int, val label: String, val badge: String?)
 
 /**
- * A floating oval of frosted glass: [behind] holds the screen under it, drawn again blurred.
- * Blur needs Android 12; older phones show the translucent tint alone.
+ * The floating frosted-glass pill of the Sky design. The selected tab grows into a solid accent pill with its label;
+ * the others show only an icon. Blur needs Android 12; older phones show a near solid pill.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BubbleBar(items: List<BubbleItem>, selected: Int, behind: GraphicsLayer, behindAt: () -> Offset, onSelect: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val light = scheme.background.luminance() > 0.5f
     val blurred = rememberGraphicsLayer()
     var origin by remember { mutableStateOf(Offset.Zero) }
     val canBlur = Build.VERSION.SDK_INT >= 31
-    val glass = scheme.surface.copy(alpha = if (canBlur) 0.68f else 0.93f)
-    Box(
-        Modifier.padding(horizontal = 12.dp, vertical = 10.dp).fillMaxWidth()
+    val glass = if (canBlur) (if (light) Color.White else Color.Black).copy(alpha = if (light) 0.42f else 0.38f) else scheme.surface.copy(alpha = 0.95f)
+    val rim = Brush.verticalGradient(listOf(Color.White.copy(alpha = if (light) 0.9f else 0.28f), Color.White.copy(alpha = if (light) 0.35f else 0.06f)))
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().height(66.dp)
             .onGloballyPositioned { origin = it.positionInRoot() }
             .clip(CircleShape)
             .drawBehind {
                 if (canBlur) {
-                    blurred.renderEffect = BlurEffect(28f, 28f, TileMode.Clamp)
+                    blurred.renderEffect = BlurEffect(36f, 36f, TileMode.Clamp)
                     blurred.record {
                         val at = behindAt()
                         translate(at.x - origin.x, at.y - origin.y) { drawLayer(behind) }
@@ -63,25 +67,24 @@ fun BubbleBar(items: List<BubbleItem>, selected: Int, behind: GraphicsLayer, beh
                     drawLayer(blurred)
                 }
                 drawRect(glass)
+                drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (light) 0.35f else 0.10f), Color.Transparent)))
             }
-            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.6f), CircleShape)
+            .border(1.dp, rim, CircleShape).padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.padding(6.dp)) {
-            items.forEachIndexed { index, item ->
-                val active = index == selected
-                val back by animateColorAsState(if (active) scheme.primary.copy(alpha = 0.18f) else Color.Transparent, tween(250), label = "back")
-                val edge by animateColorAsState(if (active) scheme.primary.copy(alpha = 0.35f) else Color.Transparent, tween(250), label = "edge")
-                val tint by animateColorAsState(if (active) scheme.primary else scheme.onSurfaceVariant, tween(250), label = "tint")
-                val scale by animateFloatAsState(if (active) 1.15f else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "scale")
-                Column(
-                    Modifier.weight(1f).clip(CircleShape).background(back).border(1.dp, edge, CircleShape)
-                        .selectable(active, role = Role.Tab) { onSelect(index) }.padding(vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    BadgedBox(badge = { item.badge?.let { Badge { Text(it) } } }) {
-                        Box(Modifier.graphicsLayer { scaleX = scale; scaleY = scale }) { Glyph(item.icon, tint, 21.dp) }
-                    }
-                    Text(item.label, color = tint, fontSize = 11.sp, maxLines = 1, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+        items.forEachIndexed { index, item ->
+            val active = index == selected
+            val weight by animateFloatAsState(if (active) 2.7f else 1f, spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMedium), label = "weight")
+            val back by animateColorAsState(if (active) scheme.primary else Color.Transparent, tween(240), label = "back")
+            val tint by animateColorAsState(if (active) scheme.onPrimary else scheme.onSurfaceVariant, tween(240), label = "tint")
+            Box(
+                Modifier.weight(weight).fillMaxHeight().clip(CircleShape).background(back)
+                    .selectable(active, role = Role.Tab) { onSelect(index) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    BadgedBox(badge = { item.badge?.let { Badge { Text(it) } } }) { Glyph(item.icon, tint, 24.dp) }
+                    if (active) Text(item.label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -94,14 +97,14 @@ fun StepSwitch(steps: List<Pair<Int, String>>, selected: Int, onSelect: (Int) ->
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            .frostedGlass(RoundedCornerShape(18.dp), scheme.surfaceVariant).padding(4.dp),
+            .frostedGlass(RoundedCornerShape(26.dp), scheme.surfaceVariant).padding(5.dp),
     ) {
         steps.forEachIndexed { index, (icon, label) ->
             val active = index == selected
-            val back by animateColorAsState(if (active) scheme.primary else Color.Transparent, tween(250), label = "step")
-            val tint by animateColorAsState(if (active) scheme.onPrimary else scheme.onSurfaceVariant, tween(250), label = "stepText")
+            val back by animateColorAsState(if (active) scheme.onSurface else Color.Transparent, tween(250), label = "step")
+            val tint by animateColorAsState(if (active) scheme.background else scheme.onSurfaceVariant, tween(250), label = "stepText")
             Row(
-                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(back)
+                Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(back)
                     .selectable(active, role = Role.Tab) { onSelect(index) }.padding(vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
             ) {

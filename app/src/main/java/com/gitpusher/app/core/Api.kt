@@ -40,6 +40,8 @@ class GitHubApi(private val transport: Transport, private val token: String, pri
                 throw ApiException(0, "Network error: ${e.message}")
             }
             if (res.status >= 500 && ++tries < 4) { pause(900L * tries); continue }
+            // A request cut short on a bad connection reaches GitHub as "malformed"; sending it again usually works.
+            if (res.status == 400 && res.body.contains("malformed request", ignoreCase = true) && ++tries < 4) { pause(1200L * tries); continue }
             val retryAfter = res.headers["retry-after"]
             if ((res.status == 403 || res.status == 429) && ++tries < 4 && (retryAfter != null || res.headers["x-ratelimit-remaining"] == "0")) {
                 pause(minOf(20L, retryAfter?.toLongOrNull() ?: 5L) * 1000); continue
@@ -62,7 +64,7 @@ class GitHubApi(private val transport: Transport, private val token: String, pri
 
     fun call(method: String, path: String, body: Any? = null): JsonElement {
         val r = raw(method, path, body)
-        if (!r.ok) throw ApiException(r.status, r.message)
+        if (!r.ok) throw ApiException(r.status, r.message + " [$method ${path.substringAfter("/repos/").substringAfter('/').substringAfter('/').substringBefore('?')} · ${r.status}]")
         return r.json
     }
 

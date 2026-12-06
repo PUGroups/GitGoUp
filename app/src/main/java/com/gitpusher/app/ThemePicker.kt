@@ -27,6 +27,7 @@ fun ThemeButton(vm: MainViewModel) {
         ) { mode ->
             val (icon, label) = when (mode) {
                 ThemeMode.SYSTEM -> R.drawable.ic_theme_system to vm.t("مظهر النظام", "System theme")
+                ThemeMode.AMOLED -> R.drawable.ic_theme_amoled to vm.t("وضع AMOLED", "AMOLED mode")
                 ThemeMode.LIGHT -> R.drawable.ic_theme_light to vm.t("الوضع الفاتح", "Light mode")
                 ThemeMode.DARK -> R.drawable.ic_theme_dark to vm.t("الوضع الداكن", "Dark mode")
             }
