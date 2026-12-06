@@ -1,5 +1,11 @@
 package com.gitpusher.app
 
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.FilterQuality
+import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.material3.MaterialTheme
@@ -37,13 +43,40 @@ object Backdrop {
     val names = listOf("ليلي" to "Night", "طبيعة" to "Nature", "حب" to "Love", "مدرسة" to "School")
 }
 
+/** The picture chosen as background, or null for none. */
+@Composable
+private fun currentImage(): ImageBitmap? {
+    val id = if (Backdrop.choice == 0 || Backdrop.choice == 5) null else (if (Backdrop.glow) Backdrop.bright else Backdrop.matte)[Backdrop.choice - 1]
+    return if (Backdrop.choice == 5) Backdrop.custom else if (id != null) ImageBitmap.imageResource(id) else null
+}
+
+/** A very soft copy of [src]: shrunk a lot, then enlarged smoothly. Works on every Android version. */
+private fun soften(src: ImageBitmap): ImageBitmap = try {
+    val bitmap = src.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+    val tiny = Bitmap.createScaledBitmap(bitmap, max(1, bitmap.width / 18), max(1, bitmap.height / 18), true)
+    Bitmap.createScaledBitmap(tiny, max(1, bitmap.width / 3), max(1, bitmap.height / 3), true).asImageBitmap()
+} catch (e: Exception) { src }
+
+/** Draws [image] to cover the whole window; [at] is where this drawing area starts inside the window. */
+private fun DrawScope.drawCover(image: ImageBitmap, windowWidth: Int, windowHeight: Int, at: Offset) {
+    val width = max(windowWidth.toFloat(), size.width)
+    val height = max(windowHeight.toFloat(), size.height)
+    val scale = max(width / image.width, height / image.height)
+    val drawn = IntSize((image.width * scale).roundToInt(), (image.height * scale).roundToInt())
+    clipRect {
+        drawImage(
+            image, dstOffset = IntOffset(((width - drawn.width) / 2 - at.x).roundToInt(), ((height - drawn.height) / 2 - at.y).roundToInt()),
+            dstSize = drawn, filterQuality = FilterQuality.Low,
+        )
+    }
+}
+
 /** What is drawn behind the screen. [Offset] is where the drawing area starts inside the window. */
 @Composable
 fun rememberWallpaper(): DrawScope.(at: Offset) -> Unit {
     val base = MaterialTheme.colorScheme.background
     val light = base.luminance() > 0.5f
-    val id = if (Backdrop.choice == 0 || Backdrop.choice == 5) null else (if (Backdrop.glow) Backdrop.bright else Backdrop.matte)[Backdrop.choice - 1]
-    val image = if (Backdrop.choice == 5) Backdrop.custom else if (id != null) ImageBitmap.imageResource(id) else null
+    val image = currentImage()
     val view = LocalView.current
     // A veil keeps the text readable: strong in the light theme, gentle in the dark ones.
     val veil = base.copy(alpha = if (light) 0.82f else if (Backdrop.glow) 0.25f else 0.40f)
@@ -51,13 +84,7 @@ fun rememberWallpaper(): DrawScope.(at: Offset) -> Unit {
         { at ->
             drawRect(base)
             if (image != null) {
-                val width = max(view.rootView.width.toFloat(), size.width)
-                val height = max(view.rootView.height.toFloat(), size.height)
-                val scale = max(width / image.width, height / image.height)
-                val drawn = IntSize((image.width * scale).roundToInt(), (image.height * scale).roundToInt())
-                clipRect {
-                    drawImage(image, dstOffset = IntOffset(((width - drawn.width) / 2 - at.x).roundToInt(), ((height - drawn.height) / 2 - at.y).roundToInt()), dstSize = drawn)
-                }
+                drawCover(image, view.rootView.width, view.rootView.height, at)
                 drawRect(veil)
             }
         }
@@ -70,10 +97,32 @@ fun Modifier.wallpaper(): Modifier {
     return drawBehind { draw(Offset.Zero) }
 }
 
-/** A card of the Sky design: solid [color] with a 1dp line border; see-through when a wallpaper is shown. */
+/**
+ * A card of the Sky design: a 1dp line border and a solid [color]. With a wallpaper, the card is frosted glass:
+ * the wallpaper behind it is drawn blurred under a see-through [color].
+ */
 @Composable
-fun Modifier.frostedGlass(shape: Shape, color: Color = MaterialTheme.colorScheme.surface): Modifier =
-    clip(shape).background(if (Backdrop.choice == 0) color else color.copy(alpha = 0.74f)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+fun Modifier.frostedGlass(shape: Shape, color: Color = MaterialTheme.colorScheme.surface): Modifier {
+    val edge = MaterialTheme.colorScheme.outlineVariant
+    val image = currentImage()
+    if (image == null) return clip(shape).background(color).border(1.dp, edge, shape)
+    val soft = remember(image) { soften(image) }
+    val view = LocalView.current
+    val base = MaterialTheme.colorScheme.background
+    val light = base.luminance() > 0.5f
+    var at by remember { mutableStateOf(Offset.Zero) }
+    val veil = base.copy(alpha = if (light) 0.55f else 0.20f)
+    val fill = color.copy(alpha = if (light) 0.55f else 0.50f)
+    return onGloballyPositioned { at = it.positionInRoot() }
+        .clip(shape)
+        // The position is read while drawing, so scrolling only redraws the card.
+        .drawBehind {
+            drawCover(soft, view.rootView.width, view.rootView.height, at)
+            drawRect(veil)
+            drawRect(fill)
+        }
+        .border(1.dp, edge, shape)
+}
 
 /** A pill or card of see-through glass, for the bars that float over the screen. */
 @Composable
