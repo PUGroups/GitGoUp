@@ -1,5 +1,6 @@
 package com.gitpusher.app
 
+import androidx.compose.runtime.getValue
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,7 +25,7 @@ import androidx.compose.ui.window.Dialog
 @Composable
 fun AppDialog(
     @DrawableRes icon: Int, tone: Color, title: String, message: String,
-    confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit, cancel: String? = null,
+    confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit, cancel: String? = null, glowing: String? = null,
 ) {
     val shape = RoundedCornerShape(28.dp)
     Dialog(onDismissRequest = onDismiss) {
@@ -44,6 +45,7 @@ fun AppDialog(
                 Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 // Long error messages scroll instead of pushing the buttons off screen.
                 Column(Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 10.dp)) {
+                    if (glowing != null) GlowingText(glowing)
                     Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -85,4 +87,22 @@ fun SavedSession(vm: MainViewModel) {
             }
         }
     }
+}
+
+/** A line of text that glows: its golden halo breathes in and out. */
+@Composable
+fun GlowingText(text: String) {
+    val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "glow").animateFloat(
+        0.35f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "glowPulse",
+    )
+    val gold = Color(0xFFFFC53D)
+    Text(
+        text, Modifier.fillMaxWidth().padding(bottom = 10.dp), textAlign = TextAlign.Center, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+        color = androidx.compose.ui.graphics.lerp(Color.White, gold, 0.55f),
+        style = androidx.compose.ui.text.TextStyle(
+            shadow = androidx.compose.ui.graphics.Shadow(gold.copy(alpha = pulse), androidx.compose.ui.geometry.Offset.Zero, 10f + 26f * pulse),
+        ),
+    )
 }

@@ -305,7 +305,6 @@ private fun Screen(vm: MainViewModel) {
         confirm = vm.t("منح الإذن", "Grant"), onConfirm = { vm.askStorage = false; storage.request() },
         cancel = vm.t("لاحقًا", "Later"), onDismiss = { vm.askStorage = false },
     )
-    FlyingStar(starKey)
     if (confirmPush) {
         val force = vm.hasZip && vm.mode == Mode.FORCE
         val typed = vm.repo.trim().removePrefix("https://github.com/").trimEnd('/').removeSuffix(".git")
@@ -318,7 +317,6 @@ private fun Screen(vm: MainViewModel) {
             add(vm.t("الفرع: ", "Branch: ") + ltr(vm.branch.trim().ifEmpty { "main" }))
             if (count > 0) add(vm.t("عدد الملفات: ", "Files: ") + count)
             if (vm.sendTag) add(vm.t("التاغ: ", "Tag: ") + ltr(vm.tag.trim()))
-            if (secretNote) { add(vm.t("لم تخطئ يا صديقي، لقد اكتشفت سرًا رائعًا", "You did not make a mistake, my friend. You found a wonderful secret")); }
             add("")
             if (vm.newRepo) add(vm.t("سيُنشأ مستودع جديد.", "A new repository will be created."))
             if (force) add(vm.t("رفع إجباري: يُمسح تاريخ الفرع ولا يمكن التراجع!", "Force push: the branch history is erased and cannot be undone!"))
@@ -331,10 +329,13 @@ private fun Screen(vm: MainViewModel) {
             icon = R.drawable.gh_alert, tone = if (risky) MaterialTheme.colorScheme.error else Color(0xFFF5A524),
             title = if (force) vm.t("رفع إجباري", "Force push") else vm.t("تأكيد الرفع", "Confirm upload"),
             message = lines.joinToString("\n"),
-            confirm = vm.t("ارفع", "Upload"), onConfirm = { confirmPush = false; secretNote = false; vm.push() },
+            glowing = if (secretNote) vm.t("لم تخطئ يا صديقي، لقد اكتشفت سرًا رائعًا", "You did not make a mistake, my friend. You found a wonderful secret") else null,
+            confirm = vm.t("ارفع", "Upload"), onConfirm = { confirmPush = false; secretNote = false; tab = AppTab.PUSH; vm.sending = true; vm.push() }, // the Send step scrolls down to the progress itself
             cancel = vm.t("إلغاء", "Cancel"), onDismiss = { confirmPush = false; secretNote = false },
         )
     }
+    // After the dialog, so the stars are drawn above it.
+    FlyingStar(starKey)
     vm.error?.let { message ->
         AppDialog(
             icon = R.drawable.gh_alert, tone = MaterialTheme.colorScheme.error,
