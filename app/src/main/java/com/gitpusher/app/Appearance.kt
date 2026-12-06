@@ -25,7 +25,9 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun AppearanceCard(vm: MainViewModel) {
     val scheme = MaterialTheme.colorScheme
-    Section(vm.t("المظهر", "Appearance"), R.drawable.ic_theme_dark, vm.t("الوضع واللون والخلفية", "Mode, colour and background")) {
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri -> if (uri != null) vm.setCustomWallpaper(uri) }
+    Section(vm.t("المظهر", "Appearance"), R.drawable.ic_theme_dark, vm.t("الوضع واللون والخلفية", "Mode, colour and background"), expanded = open, onToggle = { open = !open }) {
         Text(vm.t("الوضع", "Mode"), color = scheme.onSurfaceVariant, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
@@ -54,27 +56,34 @@ fun AppearanceCard(vm: MainViewModel) {
         }
         }
         Text(vm.t("الخلفية", "Background"), color = scheme.onSurfaceVariant, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        (0..5).chunked(3).forEach { group ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            (0..4).forEach { index ->
+            group.forEach { index ->
                 val selected = Backdrop.choice == index
                 val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Box(
                         Modifier.size(width = 56.dp, height = 84.dp).clip(shape).background(scheme.surfaceVariant)
                             .border(if (selected) 3.dp else 1.dp, if (selected) scheme.primary else scheme.outlineVariant, shape)
-                            .clickable { vm.changeWallpaper(index) },
+                            .clickable { if (index == 5 && Backdrop.custom == null) picker.launch("image/*") else vm.changeWallpaper(index) },
                         contentAlignment = Alignment.Center,
                     ) {
                         if (index == 0) Glyph(R.drawable.gh_x, scheme.onSurfaceVariant, 20.dp)
-                        else androidx.compose.foundation.Image(
+                        else if (index == 5) {
+                            val mine = Backdrop.custom
+                            if (mine == null) Glyph(R.drawable.gh_file_added, scheme.primary, 24.dp)
+                            else androidx.compose.foundation.Image(mine, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                        } else androidx.compose.foundation.Image(
                             androidx.compose.ui.res.painterResource((if (Backdrop.glow) Backdrop.bright else Backdrop.matte)[index - 1]), null,
                             Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         )
                     }
-                    Text(if (index == 0) vm.t("بلا", "None") else vm.t(Backdrop.names[index - 1].first, Backdrop.names[index - 1].second), fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                    Text(if (index == 0) vm.t("بلا", "None") else if (index == 5) vm.t("صورتي", "My image") else vm.t(Backdrop.names[index - 1].first, Backdrop.names[index - 1].second), fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
                 }
             }
         }
+        }
+        if (Backdrop.custom != null) androidx.compose.material3.TextButton(onClick = { picker.launch("image/*") }) { IconLabel(R.drawable.gh_file_added, vm.t("اختيار صورة أخرى", "Choose another image")) }
         Row(Modifier.fillMaxWidth().clickable(enabled = Backdrop.choice != 0) { vm.changeWallpaperGlow(!Backdrop.glow) }, verticalAlignment = Alignment.CenterVertically) {
             Text(vm.t("خلفية مضيئة", "Glowing background"), Modifier.weight(1f), color = if (Backdrop.choice != 0) scheme.onSurface else scheme.onSurfaceVariant)
             androidx.compose.material3.Switch(Backdrop.glow, { vm.changeWallpaperGlow(it) }, enabled = Backdrop.choice != 0)

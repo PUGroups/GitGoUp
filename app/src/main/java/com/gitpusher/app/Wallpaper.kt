@@ -30,6 +30,8 @@ import kotlin.math.roundToInt
 object Backdrop {
     var choice by mutableStateOf(0)
     var glow by mutableStateOf(false)
+    /** The picture the user chose from the phone (choice 5). */
+    var custom by mutableStateOf<ImageBitmap?>(null)
     val matte = listOf(R.drawable.wp_night_blue, R.drawable.wp_nature_green, R.drawable.wp_love_purple, R.drawable.wp_school_orange)
     val bright = listOf(R.drawable.wp_night_blue_glow, R.drawable.wp_nature_green_glow, R.drawable.wp_love_purple_glow, R.drawable.wp_school_orange_glow)
     val names = listOf("ليلي" to "Night", "طبيعة" to "Nature", "حب" to "Love", "مدرسة" to "School")
@@ -40,8 +42,8 @@ object Backdrop {
 fun rememberWallpaper(): DrawScope.(at: Offset) -> Unit {
     val base = MaterialTheme.colorScheme.background
     val light = base.luminance() > 0.5f
-    val id = if (Backdrop.choice == 0) null else (if (Backdrop.glow) Backdrop.bright else Backdrop.matte)[Backdrop.choice - 1]
-    val image = if (id != null) ImageBitmap.imageResource(id) else null
+    val id = if (Backdrop.choice == 0 || Backdrop.choice == 5) null else (if (Backdrop.glow) Backdrop.bright else Backdrop.matte)[Backdrop.choice - 1]
+    val image = if (Backdrop.choice == 5) Backdrop.custom else if (id != null) ImageBitmap.imageResource(id) else null
     val view = LocalView.current
     // A veil keeps the text readable: strong in the light theme, gentle in the dark ones.
     val veil = base.copy(alpha = if (light) 0.82f else if (Backdrop.glow) 0.25f else 0.40f)
@@ -72,3 +74,8 @@ fun Modifier.wallpaper(): Modifier {
 @Composable
 fun Modifier.frostedGlass(shape: Shape, color: Color = MaterialTheme.colorScheme.surface): Modifier =
     clip(shape).background(if (Backdrop.choice == 0) color else color.copy(alpha = 0.74f)).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+
+/** A pill or card of see-through glass, for the bars that float over the screen. */
+@Composable
+fun Modifier.softGlass(shape: Shape, color: Color = MaterialTheme.colorScheme.surface, alpha: Float = 0.55f): Modifier =
+    clip(shape).background(color.copy(alpha = alpha)).border(1.dp, Color.White.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) 0.7f else 0.14f), shape)

@@ -1,5 +1,6 @@
 package com.gitpusher.app
 
+import androidx.compose.ui.graphics.asImageBitmap
 import android.app.Application
 import android.net.Uri
 import android.os.Environment
@@ -71,6 +72,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     init {
         Backdrop.choice = prefs.getInt("wallpaper", 0)
         Backdrop.glow = prefs.getBoolean("wallpaper_glow", false)
+        if (Backdrop.choice == 5) loadCustomWallpaper()
+    }
+    private fun customFile() = java.io.File(getApplication<android.app.Application>().filesDir, "wallpaper.jpg")
+    private fun loadCustomWallpaper() {
+        val file = customFile()
+        if (!file.isFile) { Backdrop.custom = null; if (Backdrop.choice == 5) changeWallpaper(0); return }
+        Backdrop.custom = android.graphics.BitmapFactory.decodeFile(file.path)?.asImageBitmap()
+    }
+    /** Copies the chosen picture, scaled down, into the app and shows it as the background. */
+    fun setCustomWallpaper(uri: android.net.Uri) {
+        viewModelScope.launch {
+            try {
+                io {
+                    val resolver = getApplication<android.app.Application>().contentResolver
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    resolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+                    var sample = 1
+                    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 2000) sample *= 2
+                    val bitmap = resolver.openInputStream(uri)?.use {
+                        android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+                    } ?: throw java.io.IOException("Could not read the image")
+                    customFile().outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
+                    Backdrop.custom = bitmap.asImageBitmap()
+                }
+                changeWallpaper(5)
+            } catch (e: Exception) { error = e.message }
+        }
     }
     fun changeWallpaper(value: Int) { Backdrop.choice = value; prefs.edit().putInt("wallpaper", value).apply() }
     fun changeWallpaperGlow(value: Boolean) { Backdrop.glow = value; prefs.edit().putBoolean("wallpaper_glow", value).apply() }

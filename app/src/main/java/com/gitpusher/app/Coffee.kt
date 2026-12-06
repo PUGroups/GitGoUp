@@ -60,19 +60,22 @@ private val coffee = Color(0xFFFFC439)
 @Composable
 fun CoffeeButton(vm: MainViewModel) {
     var open by remember { mutableStateOf(false) }
-    val ink = Color(0xFF2B1D00)
+    val ink = MaterialTheme.colorScheme.onSurface
+    val amber = Color(0xFFFFB020)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-            .background(Brush.horizontalGradient(listOf(Color(0xFFFFD66B), Color(0xFFFFB020))))
+        // See-through amber glass: the background shows through.
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFFFFD66B).copy(alpha = 0.30f), amber.copy(alpha = 0.22f))))
+            .border(1.dp, amber.copy(alpha = 0.55f), RoundedCornerShape(28.dp))
             .clickable { open = true }.padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(48.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).background(Color.White.copy(alpha = 0.92f), CircleShape), contentAlignment = Alignment.Center) {
             SiteIcon("buymeacoffee.com", "Buy Me a Coffee", Modifier.size(34.dp).clip(RoundedCornerShape(8.dp))) { Glyph(R.drawable.ic_cup, ink, 26.dp) }
         }
         Column(Modifier.weight(1f)) {
             Text(vm.t("اشترِ لي قهوة", "Buy me a coffee"), color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            Text("RedotPay · Binance", color = ink.copy(alpha = 0.75f), fontSize = 12.sp)
+            Text("RedotPay · Binance", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
         }
     }
     if (open) CoffeeDialog(vm) { open = false }

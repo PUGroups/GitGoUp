@@ -10,6 +10,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -426,62 +427,14 @@ fun EditorScreen(vm: MainViewModel, bottomInset: Dp = 0.dp) {
                 }
                 Button(onClick = { committing = true }, enabled = state.dirty && !state.saving) { IconLabel(R.drawable.gh_commit, "Commit") }
             }
-            if (searching) {
-                val count = remember(query, matchCase, state.edits) { findAll(state.text, query, !matchCase).size }
-                Column(
-                    Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(16.dp), scheme.surface).padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            query, { query = it; current = 0; view?.search(it, !matchCase) }, Modifier.weight(1f), singleLine = true,
-                            shape = RoundedCornerShape(14.dp), placeholder = { Text(vm.t("بحث", "Find")) },
-                            leadingIcon = { Glyph(R.drawable.gh_search, scheme.onSurfaceVariant, 16.dp) },
-                            suffix = { Text(if (count == 0) "0" else "⁦${minOf(current + 1, count)}/$count⁩", fontSize = 12.sp) },
-                        )
-                        IconButton(onClick = { go(-1) }, enabled = count > 0) { Glyph(R.drawable.gh_up, size = 18.dp) }
-                        IconButton(onClick = { go(1) }, enabled = count > 0) { Glyph(R.drawable.gh_down, size = 18.dp) }
-                    }
-                    OutlinedTextField(
-                        replacement, { replacement = it }, Modifier.fillMaxWidth(), singleLine = true,
-                        shape = RoundedCornerShape(14.dp), placeholder = { Text(vm.t("استبدال بـ", "Replace with")) },
-                        leadingIcon = { Glyph(R.drawable.gh_sync, scheme.onSurfaceVariant, 16.dp) },
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = matchCase, onClick = { matchCase = !matchCase; current = 0; view?.search(query, !matchCase) }, label = { Text("Aa") })
-                        OutlinedButton(
-                            onClick = {
-                                val found = find()
-                                if (found.isEmpty()) return@OutlinedButton
-                                current = current.coerceIn(0, found.lastIndex)
-                                val at = found[current]
-                                state.remember(state.text, always = true)
-                                state.set(state.text.replaceRange(at, at + query.length, replacement))
-                                // Continue after the replaced text, even if it contains the search term.
-                                current = find().indexOfFirst { it >= at + replacement.length }.coerceAtLeast(0)
-                            },
-                            enabled = count > 0, modifier = Modifier.weight(1f),
-                        ) { Text(vm.t("استبدال", "Replace"), maxLines = 1) }
-                        Button(
-                            onClick = {
-                                val found = find()
-                                if (found.isEmpty()) return@Button
-                                state.remember(state.text, always = true)
-                                state.set(state.text.replace(query, replacement, ignoreCase = !matchCase))
-                                current = 0
-                                Toast.makeText(context, vm.t("استُبدل: ", "Replaced: ") + found.size, Toast.LENGTH_SHORT).show()
-                            },
-                            enabled = count > 0, modifier = Modifier.weight(1f),
-                        ) { Text(vm.t("الكل", "All") + " ($count)", maxLines = 1) }
-                    }
-                }
-            }
+            // The editor keeps its size; the search panel floats over its top edge.
+            Box(Modifier.fillMaxWidth().weight(1f).padding(bottom = 6.dp)) {
             // A new view per file; replaced text is pushed into it without losing the scroll position.
             key(path) {
                 var shown by remember { mutableStateOf(-1) }
                 AndroidView(
                     factory = { CodeView(it).also { created -> view = created } },
-                    modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(androidx.compose.ui.graphics.Color(0xFF0D1117)),
+                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)).background(androidx.compose.ui.graphics.Color(0xFF0D1117)),
                     update = { editor ->
                         editor.fileName = path
                         editor.onChanged = { value -> state.remember(state.text); state.change(value) }
@@ -498,6 +451,58 @@ fun EditorScreen(vm: MainViewModel, bottomInset: Dp = 0.dp) {
                         editor.search(if (searching) query else "", !matchCase)
                     },
                 )
+            }
+
+            if (searching) {
+                val count = remember(query, matchCase, state.edits) { findAll(state.text, query, !matchCase).size }
+                Column(
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(6.dp).clip(RoundedCornerShape(16.dp)).background(scheme.surface).border(1.dp, scheme.outlineVariant, RoundedCornerShape(16.dp)).padding(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            query, { query = it; current = 0; view?.search(it, !matchCase) }, Modifier.weight(1f).height(46.dp), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
+                            shape = RoundedCornerShape(14.dp), placeholder = { Text(vm.t("بحث", "Find"), fontSize = 13.sp) },
+                            leadingIcon = { Glyph(R.drawable.gh_search, scheme.onSurfaceVariant, 14.dp) },
+                            suffix = { Text(if (count == 0) "0" else "⁦${minOf(current + 1, count)}/$count⁩", fontSize = 12.sp) },
+                        )
+                        IconButton(onClick = { go(-1) }, enabled = count > 0, modifier = Modifier.size(36.dp)) { Glyph(R.drawable.gh_up, size = 18.dp) }
+                        IconButton(onClick = { go(1) }, enabled = count > 0, modifier = Modifier.size(36.dp)) { Glyph(R.drawable.gh_down, size = 18.dp) }
+                    }
+                    OutlinedTextField(
+                        replacement, { replacement = it }, Modifier.fillMaxWidth().height(46.dp), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
+                        shape = RoundedCornerShape(14.dp), placeholder = { Text(vm.t("استبدال بـ", "Replace with"), fontSize = 13.sp) },
+                        leadingIcon = { Glyph(R.drawable.gh_sync, scheme.onSurfaceVariant, 14.dp) },
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = matchCase, onClick = { matchCase = !matchCase; current = 0; view?.search(query, !matchCase) }, label = { Text("Aa", fontSize = 12.sp) })
+                        OutlinedButton(
+                            onClick = {
+                                val found = find()
+                                if (found.isEmpty()) return@OutlinedButton
+                                current = current.coerceIn(0, found.lastIndex)
+                                val at = found[current]
+                                state.remember(state.text, always = true)
+                                state.set(state.text.replaceRange(at, at + query.length, replacement))
+                                // Continue after the replaced text, even if it contains the search term.
+                                current = find().indexOfFirst { it >= at + replacement.length }.coerceAtLeast(0)
+                            },
+                            enabled = count > 0, modifier = Modifier.weight(1f).height(38.dp), contentPadding = PaddingValues(horizontal = 8.dp),
+                        ) { Text(vm.t("استبدال", "Replace"), maxLines = 1, fontSize = 13.sp) }
+                        Button(
+                            onClick = {
+                                val found = find()
+                                if (found.isEmpty()) return@Button
+                                state.remember(state.text, always = true)
+                                state.set(state.text.replace(query, replacement, ignoreCase = !matchCase))
+                                current = 0
+                                Toast.makeText(context, vm.t("استُبدل: ", "Replaced: ") + found.size, Toast.LENGTH_SHORT).show()
+                            },
+                            enabled = count > 0, modifier = Modifier.weight(1f).height(38.dp), contentPadding = PaddingValues(horizontal = 8.dp),
+                        ) { Text(vm.t("الكل", "All") + " ($count)", maxLines = 1, fontSize = 13.sp) }
+                    }
+                }
+            }
             }
         }
     }

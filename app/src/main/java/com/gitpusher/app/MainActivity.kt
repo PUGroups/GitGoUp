@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity() {
             val dark = !pal.light
             val scheme = schemeOf(pal)
             SideEffect {
+                ThemeIcon.set(this@MainActivity, dark)
                 // Keep the system bars readable in both themes.
                 window.statusBarColor = scheme.background.toArgb()
                 window.navigationBarColor = scheme.background.toArgb()
@@ -163,7 +164,7 @@ private fun Screen(vm: MainViewModel) {
             .safeDrawingPadding()
     ) {
         // The editor needs the height while the keyboard is open.
-        if (!(typing && tab == AppTab.EDIT && signedIn)) Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { Header(vm) }
+        if (!(typing && tab == AppTab.EDIT && signedIn)) Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).softGlass(RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 8.dp)) { Header(vm) }
         val barShown = signedIn && !typing
         val inset = if (barShown) BAR_SPACE else 0.dp
         // What is behind the floating bar is recorded, so the bar can draw it again blurred.
@@ -415,10 +416,13 @@ private fun GroupTitle(text: String) {
 }
 
 @Composable
-internal fun Section(title: String, @DrawableRes icon: Int, hint: String? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(title: String, @DrawableRes icon: Int, hint: String? = null, expanded: Boolean? = null, onToggle: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Card(Modifier.fillMaxWidth().frostedGlass(RoundedCornerShape(28.dp), MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(28.dp), colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.then(if (onToggle != null) Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onToggle) else Modifier),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
                     Glyph(icon, tint = MaterialTheme.colorScheme.primary, size = 22.dp)
                 }
@@ -426,8 +430,9 @@ internal fun Section(title: String, @DrawableRes icon: Int, hint: String? = null
                     Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     if (hint != null) Text(hint, color = muted, fontSize = 12.sp)
                 }
+                if (expanded != null) Glyph(if (expanded) R.drawable.gh_up else R.drawable.gh_down, muted, 24.dp)
             }
-            content()
+            if (expanded != false) content()
         }
     }
 }
