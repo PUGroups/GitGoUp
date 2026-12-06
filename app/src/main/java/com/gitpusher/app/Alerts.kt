@@ -1,6 +1,7 @@
 package com.gitpusher.app
 
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.animateFloat
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
