@@ -83,8 +83,17 @@ fun BubbleBar(items: List<BubbleItem>, selected: Int, behind: GraphicsLayer, beh
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    BadgedBox(badge = { item.badge?.let { Badge { Text(it) } } }) { Glyph(item.icon, tint, 24.dp) }
-                    if (active) Text(item.label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                    // On the selected tab the count sits after the name, so it never covers it.
+                    if (active) Glyph(item.icon, tint, 24.dp)
+                    else BadgedBox(badge = { item.badge?.let { Badge { Text(it) } } }) { Glyph(item.icon, tint, 24.dp) }
+                    if (active) {
+                        Text(item.label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                        item.badge?.let {
+                            Box(Modifier.background(scheme.onPrimary, CircleShape).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                                Text(it, color = scheme.primary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                            }
+                        }
+                    }
                 }
             }
         }
