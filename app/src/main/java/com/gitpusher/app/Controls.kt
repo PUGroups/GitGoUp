@@ -36,7 +36,7 @@ private val pill = RoundedCornerShape(26.dp)
 
 /** The thin edge around buttons and fields. */
 @Composable
-private fun edge() = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f))
+private fun edge() = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.60f))
 
 @Composable
 private fun ButtonText(content: @Composable RowScope.() -> Unit): @Composable RowScope.() -> Unit = {
@@ -73,7 +73,7 @@ fun OutlinedButton(
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding, content: @Composable RowScope.() -> Unit,
 ) = androidx.compose.material3.OutlinedButton(
     onClick, modifier.defaultMinSize(minHeight = 52.dp), enabled, shape, colors,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), contentPadding = contentPadding, content = ButtonText(content),
+    border = edge(), contentPadding = contentPadding, content = ButtonText(content),
 )
 
 @Composable
@@ -89,7 +89,7 @@ fun OutlinedTextField(
     shape: Shape = RoundedCornerShape(20.dp), colors: TextFieldColors = skyFieldColors(),
 ) = androidx.compose.material3.TextField(
     value = value, onValueChange = onValueChange,
-    modifier = modifier.border(1.dp, if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f), shape), enabled = enabled, readOnly = readOnly, textStyle = textStyle,
+    modifier = modifier.border(1.dp, if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), shape), enabled = enabled, readOnly = readOnly, textStyle = textStyle,
     label = label, placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = trailingIcon, prefix = prefix, suffix = suffix,
     isError = isError, visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
     singleLine = singleLine, maxLines = maxLines, minLines = minLines, shape = shape, colors = colors,

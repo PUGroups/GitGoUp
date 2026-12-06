@@ -16,15 +16,8 @@ fun Favorites(vm: MainViewModel) {
         vm.favorites.forEach { name ->
             FilterChip(
                 selected = name == vm.repo, onClick = { vm.pickRepo(name) }, enabled = !vm.busy,
-                label = { Text("⁦$name⁩") }, leadingIcon = { Glyph(R.drawable.gh_star, size = 14.dp) },
+                label = { Text("⁦$name⁩") },
             )
         }
-    }
-    val current = vm.repo.trim()
-    if ('/' in current && !vm.newRepo) TextButton(onClick = { vm.toggleFavorite(current) }) {
-        IconLabel(
-            R.drawable.gh_star,
-            if (current in vm.favorites) vm.t("إزالة من المفضلة", "Remove from favorites") else vm.t("حفظ في المفضلة", "Add to favorites"),
-        )
     }
 }
