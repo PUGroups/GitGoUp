@@ -1,5 +1,6 @@
 package com.gitpusher.app
 
+import android.widget.Toast
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ActivityNotFoundException
@@ -138,6 +139,10 @@ private enum class AppTab(@DrawableRes val icon: Int, val ar: String, val en: St
 @Composable
 private fun Screen(vm: MainViewModel) {
     var confirmPush by remember { mutableStateOf(false) }
+    // The secret: tapping the selected Push tab again starts the upload, with a star flying out of it.
+    var starKey by remember { mutableStateOf(0) }
+    var secretNote by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(AppTab.REPO) }
     // The Push tab has two steps: choosing files, then sending them.
     var sending by rememberSaveable { mutableStateOf(false) }
@@ -226,7 +231,7 @@ private fun Screen(vm: MainViewModel) {
                             targetState = sending, modifier = Modifier.weight(1f),
                             transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "step",
                         ) { send ->
-                            if (send) PushPage(vm, onOpen = { tab = it }, onFiles = { sending = false }, onConfirm = { confirmPush = true })
+                            if (send) PushPage(vm, onOpen = { tab = it }, onFiles = { sending = false }, onConfirm = { secretNote = false; confirmPush = true })
                             else Page {
                                 StorageCard(vm)
                                 ZipFile(vm)
@@ -256,7 +261,16 @@ private fun Screen(vm: MainViewModel) {
                     BubbleItem(item.icon, vm.t(item.ar, item.en), badge)
                 },
                 selected = tab.ordinal, behind = behind, behindAt = { behindAt },
-            ) { focus.clearFocus(); tab = AppTab.values()[it] }
+            ) {
+                focus.clearFocus()
+                if (it == tab.ordinal && tab == AppTab.PUSH) {
+                    if (!vm.busy && !vm.reading && (vm.hasFiles || vm.sendTag)) {
+                        starKey++
+                        secretNote = true
+                        confirmPush = true
+                    } else Toast.makeText(context, vm.t("اختر ملفات أولًا ثم اضغط مرة أخرى", "Choose files first, then tap again"), Toast.LENGTH_SHORT).show()
+                } else tab = AppTab.values()[it]
+            }
         }
         }
     }
@@ -278,6 +292,7 @@ private fun Screen(vm: MainViewModel) {
         confirm = vm.t("منح الإذن", "Grant"), onConfirm = { vm.askStorage = false; storage.request() },
         cancel = vm.t("لاحقًا", "Later"), onDismiss = { vm.askStorage = false },
     )
+    FlyingStar(starKey)
     if (confirmPush) {
         val force = vm.hasZip && vm.mode == Mode.FORCE
         val typed = vm.repo.trim().removePrefix("https://github.com/").trimEnd('/').removeSuffix(".git")
@@ -290,6 +305,7 @@ private fun Screen(vm: MainViewModel) {
             add(vm.t("الفرع: ", "Branch: ") + ltr(vm.branch.trim().ifEmpty { "main" }))
             if (count > 0) add(vm.t("عدد الملفات: ", "Files: ") + count)
             if (vm.sendTag) add(vm.t("التاغ: ", "Tag: ") + ltr(vm.tag.trim()))
+            if (secretNote) { add(vm.t("لم تخطئ يا صديقي، لقد اكتشفت سرًا رائعًا", "You did not make a mistake, my friend. You found a wonderful secret")); }
             add("")
             if (vm.newRepo) add(vm.t("سيُنشأ مستودع جديد.", "A new repository will be created."))
             if (force) add(vm.t("رفع إجباري: يُمسح تاريخ الفرع ولا يمكن التراجع!", "Force push: the branch history is erased and cannot be undone!"))
@@ -302,8 +318,8 @@ private fun Screen(vm: MainViewModel) {
             icon = R.drawable.gh_alert, tone = if (risky) MaterialTheme.colorScheme.error else Color(0xFFF5A524),
             title = if (force) vm.t("رفع إجباري", "Force push") else vm.t("تأكيد الرفع", "Confirm upload"),
             message = lines.joinToString("\n"),
-            confirm = vm.t("ارفع", "Upload"), onConfirm = { confirmPush = false; vm.push() },
-            cancel = vm.t("إلغاء", "Cancel"), onDismiss = { confirmPush = false },
+            confirm = vm.t("ارفع", "Upload"), onConfirm = { confirmPush = false; secretNote = false; vm.push() },
+            cancel = vm.t("إلغاء", "Cancel"), onDismiss = { confirmPush = false; secretNote = false },
         )
     }
     vm.error?.let { message ->
