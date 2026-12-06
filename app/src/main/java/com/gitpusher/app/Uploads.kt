@@ -85,7 +85,7 @@ object Uploads {
         // High importance: the result appears as a banner at the top of the screen.
         manager.createNotificationChannel(NotificationChannel(DONE_CHANNEL, t("نتيجة الرفع", "Upload result"), NotificationManager.IMPORTANCE_HIGH))
         val builder = NotificationCompat.Builder(context, if (running) CHANNEL else DONE_CHANNEL)
-            .setSmallIcon(R.drawable.gh_upload).setOngoing(running).setAutoCancel(!running).setOnlyAlertOnce(running)
+            .setSmallIcon(R.drawable.ic_notify).setOngoing(running).setAutoCancel(!running).setOnlyAlertOnce(running)
             .setContentTitle(
                 when {
                     running -> t("جارٍ الرفع: ", "Uploading: ")

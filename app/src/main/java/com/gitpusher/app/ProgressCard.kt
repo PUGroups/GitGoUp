@@ -66,14 +66,8 @@ fun ProgressCard(vm: MainViewModel) {
 @Composable
 private fun ProgressBar(fraction: Float, running: Boolean, failed: Boolean) {
     val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(450), label = "progress")
-    val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(
-        0.65f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "alpha",
-    )
-    val colors = if (failed) listOf(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.error) else listOf(Color(0xFF5BC8FF), Color(0xFF3B6FE0), Color(0xFF9B4DFF))
-    Box(Modifier.fillMaxWidth().height(14.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
-        val alpha = if (running) pulse else 1f
-        Box(Modifier.fillMaxWidth(shown).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(colors.map { it.copy(alpha = alpha) })))
-    }
+    val color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    LinearProgressIndicator(Modifier.fillMaxWidth().height(14.dp), progress = { shown }, color = color, trackColor = color.copy(alpha = 0.22f))
 }
 
 @Composable

@@ -54,7 +54,7 @@ class BuildWatch(context: Context, params: WorkerParameters) : Worker(context, p
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         manager.notify(
             repo.hashCode(),
-            NotificationCompat.Builder(context, "builds").setSmallIcon(if (ok) R.drawable.gh_check else R.drawable.gh_alert)
+            NotificationCompat.Builder(context, "builds").setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle(title).setContentText("$repo #$number").setContentIntent(open).setAutoCancel(true).build(),
         )
     }

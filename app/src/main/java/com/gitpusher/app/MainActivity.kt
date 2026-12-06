@@ -38,7 +38,6 @@ import androidx.compose.ui.draw.blur
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
@@ -63,12 +62,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -122,7 +119,11 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-            MaterialTheme(colorScheme = scheme) {
+            MaterialTheme(
+                colorScheme = scheme,
+                // Pixel style: large soft corners.
+                shapes = Shapes(extraSmall = RoundedCornerShape(14.dp), small = RoundedCornerShape(16.dp), medium = RoundedCornerShape(20.dp), large = RoundedCornerShape(28.dp), extraLarge = RoundedCornerShape(32.dp)),
+            ) {
                 CompositionLocalProvider(LocalLayoutDirection provides if (vm.arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     // The app is blurred behind any open dialog (Android 12+; ignored on older phones).
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -172,7 +173,7 @@ private fun Screen(vm: MainViewModel) {
             .safeDrawingPadding()
     ) {
         // The editor needs the height while the keyboard is open.
-        if (!(typing && tab == AppTab.EDIT && signedIn)) Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { Header(vm) }
+        if (!(typing && tab == AppTab.EDIT && signedIn)) Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).frostedGlass(RoundedCornerShape(26.dp)).padding(horizontal = 6.dp, vertical = 4.dp)) { Header(vm) }
         val barShown = signedIn && !typing
         val inset = if (barShown) BAR_SPACE else 0.dp
         // What is behind the floating bar is recorded, so the bar can draw it again blurred.

@@ -205,7 +205,7 @@ object Downloads {
         if (done) manager.createNotificationChannel(
             NotificationChannel(DONE_CHANNEL, t("اكتمال التنزيل", "Download complete"), NotificationManager.IMPORTANCE_HIGH)
         )
-        val builder = NotificationCompat.Builder(app, if (done) DONE_CHANNEL else CHANNEL).setSmallIcon(R.drawable.gh_download).setContentTitle(name)
+        val builder = NotificationCompat.Builder(app, if (done) DONE_CHANNEL else CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle(name)
             .setOnlyAlertOnce(!done).setOngoing(running).setAutoCancel(!running)
         // Android 8+ takes this from the channel; the priority is set to match it.
         if (done) builder.setPriority(NotificationCompat.PRIORITY_HIGH)

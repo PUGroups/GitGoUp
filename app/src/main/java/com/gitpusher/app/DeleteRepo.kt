@@ -8,7 +8,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gitpusher.app.core.ApiException
 import kotlinx.coroutines.CancellationException
