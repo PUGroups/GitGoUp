@@ -1,5 +1,6 @@
 package com.gitpusher.app
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -48,11 +49,13 @@ fun LinearProgressIndicator(
     color: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
     strokeWidth: Dp = 5.dp,
+    height: Dp = 16.dp,
 ) {
     val transition = rememberInfiniteTransition(label = "wavy")
     val phase = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "phase")
     val travel = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1900, easing = LinearEasing)), label = "travel")
-    Canvas(modifier.defaultMinSize(minHeight = 16.dp)) {
+    // A fixed height: a plain Canvas has none and would collapse to a hairline.
+    Canvas(modifier.height(height)) {
         val sw = strokeWidth.toPx().coerceAtMost(size.height * 0.5f)
         val half = sw / 2
         val cy = size.height / 2

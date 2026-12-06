@@ -24,7 +24,9 @@ fun FileChooser(
     onDismiss: () -> Unit, onSystem: () -> Unit, onPick: (List<File>) -> Unit,
 ) {
     val root = remember { Environment.getExternalStorageDirectory() }
-    var folder by remember { mutableStateOf(root) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var folder by remember { mutableStateOf(LastFolder.load(context, root)) }
+    androidx.compose.runtime.LaunchedEffect(folder) { LastFolder.save(context, folder) }
     val chosen = remember { mutableStateListOf<File>() }
     val children = remember(folder) {
         folder.listFiles()
@@ -66,5 +68,19 @@ fun FileChooser(
             Text(vm.t("إضافة", "Add") + " (${chosen.size})")
         }
         TextButton(onClick = onSystem, modifier = Modifier.fillMaxWidth()) { Text(vm.t("مكان آخر (منتقي النظام)", "Somewhere else (system picker)")) }
+    }
+}
+
+/** The folder last opened in a file or folder picker, so the next picker starts there instead of at the storage root. */
+object LastFolder {
+    private const val KEY = "last_folder"
+
+    fun load(context: android.content.Context, root: File): File {
+        val saved = context.getSharedPreferences("browse", 0).getString(KEY, null)?.let(::File)
+        return if (saved != null && saved.isDirectory && saved.path.startsWith(root.path)) saved else root
+    }
+
+    fun save(context: android.content.Context, folder: File) {
+        context.getSharedPreferences("browse", 0).edit().putString(KEY, folder.path).apply()
     }
 }

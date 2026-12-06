@@ -82,7 +82,9 @@ fun StorageCard(vm: MainViewModel) {
 @Composable
 fun FolderBrowser(vm: MainViewModel, onDismiss: () -> Unit, confirm: String? = null, onPick: (File) -> Unit) {
     val root = remember { Environment.getExternalStorageDirectory() }
-    var folder by remember { mutableStateOf(root) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var folder by remember { mutableStateOf(LastFolder.load(context, root)) }
+    androidx.compose.runtime.LaunchedEffect(folder) { LastFolder.save(context, folder) }
     val children = remember(folder) {
         folder.listFiles()?.filter { it.isDirectory }?.sortedBy { it.name.lowercase() }.orEmpty()
     }

@@ -68,6 +68,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     var theme by mutableStateOf(ThemeMode.values().firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemeMode.DARK)
         private set
+    /** The step of the Push tab: false = Files, true = Send. */
+    var sending by mutableStateOf(false)
     var themeColor by mutableStateOf(ThemeColor.values().firstOrNull { it.name == prefs.getString("theme_color", null) } ?: ThemeColor.SKY)
     init {
         Backdrop.choice = prefs.getInt("wallpaper", 0)

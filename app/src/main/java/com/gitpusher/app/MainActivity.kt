@@ -1,5 +1,6 @@
 package com.gitpusher.app
 
+import androidx.compose.ui.layout.onSizeChanged
 import android.widget.Toast
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -144,8 +145,7 @@ private fun Screen(vm: MainViewModel) {
     var secretNote by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(AppTab.REPO) }
-    // The Push tab has two steps: choosing files, then sending them.
-    var sending by rememberSaveable { mutableStateOf(false) }
+    // The Push tab has two steps: choosing files, then sending them. The step is kept in the view model, so it stays as left.
     val signedIn = vm.login != null
     // The bar is hidden while typing, so it does not take space above the keyboard.
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -169,9 +169,13 @@ private fun Screen(vm: MainViewModel) {
             .safeDrawingPadding()
     ) {
         // The editor needs the height while the keyboard is open.
-        if (!(typing && tab == AppTab.EDIT && signedIn)) Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).softGlass(RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 8.dp)) { Header(vm) }
+        // The header floats over the page: its background is see-through and the page scrolls under it.
+        val headerShown = !(typing && tab == AppTab.EDIT && signedIn)
+        var headerHeight by remember { mutableStateOf(0.dp) }
+        val density = LocalDensity.current
         val barShown = signedIn && !typing
         val inset = if (barShown) BAR_SPACE else 0.dp
+        val topInset = if (headerShown) headerHeight else 0.dp
         // What is behind the floating bar is recorded, so the bar can draw it again blurred.
         val behind = rememberGraphicsLayer()
         var behindAt by remember { mutableStateOf(Offset.Zero) }
@@ -197,7 +201,7 @@ private fun Screen(vm: MainViewModel) {
                     ) { _, amount -> travelled += amount }
                 }
         ) {
-        CompositionLocalProvider(LocalBarInset provides inset) {
+        CompositionLocalProvider(LocalBarInset provides inset, LocalTopInset provides topInset) {
             if (!signedIn) Page {
                 SavedSession(vm)
                 Account(vm)
@@ -218,33 +222,33 @@ private fun Screen(vm: MainViewModel) {
                         Account(vm)
                     }
                     AppTab.REPO -> Page { Repository(vm) }
-                    AppTab.PUSH -> Column(Modifier.fillMaxSize()) {
+                    AppTab.PUSH -> Column(Modifier.fillMaxSize().padding(top = LocalTopInset.current)) {
                         val count = (vm.fileList?.files?.size ?: 0) + vm.added.size
                         StepSwitch(
                             listOf(
                                 R.drawable.gh_file_added to vm.t("الملفات", "Files") + if (count > 0) " ($count)" else "",
                                 R.drawable.gh_upload to vm.t("الإرسال", "Send"),
                             ),
-                            selected = if (sending) 1 else 0,
-                        ) { focus.clearFocus(); sending = it == 1 }
+                            selected = if (vm.sending) 1 else 0,
+                        ) { focus.clearFocus(); vm.sending = it == 1 }
                         AnimatedContent(
-                            targetState = sending, modifier = Modifier.weight(1f),
+                            targetState = vm.sending, modifier = Modifier.weight(1f),
                             transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "step",
                         ) { send ->
-                            if (send) PushPage(vm, onOpen = { tab = it }, onFiles = { sending = false }, onConfirm = { secretNote = false; confirmPush = true })
+                            if (send) PushPage(vm, onOpen = { tab = it }, onFiles = { vm.sending = false }, onConfirm = { secretNote = false; confirmPush = true })
                             else Page {
                                 StorageCard(vm)
                                 ZipFile(vm)
                                 ExtraFiles(vm)
                                 if (vm.hasFiles) Method(vm)
-                                Button(onClick = { sending = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                                Button(onClick = { vm.sending = true }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                                     IconLabel(R.drawable.gh_upload, vm.t("التالي: الإرسال", "Next: send"))
                                 }
                             }
                         }
                     }
                     AppTab.ACTIONS -> Page { ActionsScreen(vm) }
-                    AppTab.EDIT -> EditorScreen(vm, LocalBarInset.current)
+                    AppTab.EDIT -> EditorScreen(vm, LocalBarInset.current, LocalTopInset.current)
                 }
             }
         }
@@ -269,9 +273,18 @@ private fun Screen(vm: MainViewModel) {
                         secretNote = true
                         confirmPush = true
                     } else Toast.makeText(context, vm.t("اختر ملفات أولًا ثم اضغط مرة أخرى", "Choose files first, then tap again"), Toast.LENGTH_SHORT).show()
-                } else tab = AppTab.values()[it]
+                } else {
+                    val next = AppTab.values()[it]
+                    // Choosing Push always opens its first step, Files.
+                    if (next == AppTab.PUSH) vm.sending = false
+                    tab = next
+                }
             }
         }
+        if (headerShown) Box(
+            Modifier.align(Alignment.TopCenter).onSizeChanged { headerHeight = with(density) { it.height.toDp() } }
+                .padding(horizontal = 12.dp, vertical = 8.dp).softGlass(RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 8.dp),
+        ) { Header(vm) }
         }
     }
     if (vm.sideOpen && signedIn) RepoSideList(vm, screen) { vm.sideOpen = false }
@@ -334,12 +347,14 @@ private fun Screen(vm: MainViewModel) {
 /** Room taken by the floating bar at the bottom of the screen. */
 private val BAR_SPACE = 88.dp
 private val LocalBarInset = compositionLocalOf { 0.dp }
+/** Room taken by the floating header at the top of the screen. */
+private val LocalTopInset = compositionLocalOf { 0.dp }
 
 @Composable
 private fun Page(scroll: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 8.dp)
-            .padding(bottom = LocalBarInset.current), // the last item can scroll above the floating bar
+            .padding(top = LocalTopInset.current, bottom = LocalBarInset.current), // the last item can scroll above the floating bar
         verticalArrangement = Arrangement.spacedBy(14.dp), content = content,
     )
 }

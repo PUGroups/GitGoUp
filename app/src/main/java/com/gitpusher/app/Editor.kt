@@ -363,7 +363,7 @@ private fun RowScope.Tool(icon: Int, label: String, enabled: Boolean = true, sel
 }
 
 @Composable
-fun EditorScreen(vm: MainViewModel, bottomInset: Dp = 0.dp) {
+fun EditorScreen(vm: MainViewModel, bottomInset: Dp = 0.dp, topInset: Dp = 0.dp) {
     val state = vm.editor
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -397,7 +397,7 @@ fun EditorScreen(vm: MainViewModel, bottomInset: Dp = 0.dp) {
     BackHandler { leave { state.close(); searching = false } }
 
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(top = topInset, bottom = bottomInset), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val path = state.path
         // Four equal tiles that always fit, so none is scrolled out of sight.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -459,21 +459,15 @@ fun EditorScreen(vm: MainViewModel, bottomInset: Dp = 0.dp) {
                     Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(6.dp).clip(RoundedCornerShape(16.dp)).background(scheme.surface).border(1.dp, scheme.outlineVariant, RoundedCornerShape(16.dp)).padding(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            query, { query = it; current = 0; view?.search(it, !matchCase) }, Modifier.weight(1f).height(46.dp), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
-                            shape = RoundedCornerShape(14.dp), placeholder = { Text(vm.t("بحث", "Find"), fontSize = 13.sp) },
-                            leadingIcon = { Glyph(R.drawable.gh_search, scheme.onSurfaceVariant, 14.dp) },
-                            suffix = { Text(if (count == 0) "0" else "⁦${minOf(current + 1, count)}/$count⁩", fontSize = 12.sp) },
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        CompactField(
+                            query, { query = it; current = 0; view?.search(it, !matchCase) }, vm.t("بحث", "Find"), R.drawable.gh_search,
+                            Modifier.weight(1f), if (count == 0) "0" else "\u2066${minOf(current + 1, count)}/$count\u2069",
                         )
                         IconButton(onClick = { go(-1) }, enabled = count > 0, modifier = Modifier.size(36.dp)) { Glyph(R.drawable.gh_up, size = 18.dp) }
                         IconButton(onClick = { go(1) }, enabled = count > 0, modifier = Modifier.size(36.dp)) { Glyph(R.drawable.gh_down, size = 18.dp) }
                     }
-                    OutlinedTextField(
-                        replacement, { replacement = it }, Modifier.fillMaxWidth().height(46.dp), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp),
-                        shape = RoundedCornerShape(14.dp), placeholder = { Text(vm.t("استبدال بـ", "Replace with"), fontSize = 13.sp) },
-                        leadingIcon = { Glyph(R.drawable.gh_sync, scheme.onSurfaceVariant, 14.dp) },
-                    )
+                    CompactField(replacement, { replacement = it }, vm.t("استبدال بـ", "Replace with"), R.drawable.gh_sync, Modifier.fillMaxWidth())
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = matchCase, onClick = { matchCase = !matchCase; current = 0; view?.search(query, !matchCase) }, label = { Text("Aa", fontSize = 12.sp) })
                         OutlinedButton(
@@ -531,4 +525,28 @@ fun EditorScreen(vm: MainViewModel, bottomInset: Dp = 0.dp) {
             ) { Text(vm.t("حفظ ورفع", "Commit and push")) }
         }
     }
+}
+
+/** A small single line field for the search panel: 40dp tall, so the text is never cut. */
+@Composable
+private fun CompactField(value: String, onChange: (String) -> Unit, hint: String, icon: Int, modifier: Modifier = Modifier, suffix: String? = null) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
+    androidx.compose.foundation.text.BasicTextField(
+        value, onChange,
+        modifier.height(40.dp).clip(shape).background(scheme.surfaceVariant).border(1.dp, scheme.outlineVariant, shape).padding(horizontal = 10.dp),
+        singleLine = true,
+        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, color = scheme.onSurface),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(scheme.primary),
+        decorationBox = { inner ->
+            Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Glyph(icon, scheme.onSurfaceVariant, 14.dp)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) Text(hint, color = scheme.onSurfaceVariant, fontSize = 13.sp, maxLines = 1)
+                    inner()
+                }
+                if (suffix != null) Text(suffix, fontSize = 12.sp, color = scheme.onSurfaceVariant, maxLines = 1)
+            }
+        },
+    )
 }
