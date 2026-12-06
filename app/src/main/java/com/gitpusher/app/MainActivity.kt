@@ -636,8 +636,6 @@ private fun Repository(vm: MainViewModel) {
     var request by remember { mutableStateOf<RepoRequest?>(null) }
     var advanced by remember { mutableStateOf(false) }
     Section(vm.t("المستودع", "Repository"), R.drawable.gh_repo, vm.t("أين سترفع ملفاتك", "Where your files will go")) {
-        GroupTitle(vm.t("اختر المستودع", "Choose the repository"))
-        Favorites(vm)
         RepoNameField(vm)
         if (!vm.newRepo) vm.repoInfo?.let { info ->
             RepoStats(vm, info) { request = RepoRequest(it, info.fullName, info.isPrivate) }

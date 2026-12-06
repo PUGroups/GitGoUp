@@ -126,5 +126,20 @@ fun Modifier.frostedGlass(shape: Shape, color: Color = MaterialTheme.colorScheme
 
 /** A pill or card of see-through glass, for the bars that float over the screen. */
 @Composable
-fun Modifier.softGlass(shape: Shape, color: Color = MaterialTheme.colorScheme.surface, alpha: Float = 0.55f): Modifier =
-    clip(shape).background(color.copy(alpha = alpha)).border(1.dp, Color.White.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() > 0.5f) 0.7f else 0.14f), shape)
+fun Modifier.softGlass(shape: Shape, color: Color = MaterialTheme.colorScheme.surface, alpha: Float = 0.55f): Modifier {
+    val base = MaterialTheme.colorScheme.background
+    val light = base.luminance() > 0.5f
+    val rim = Color.White.copy(alpha = if (light) 0.7f else 0.14f)
+    val image = currentImage() ?: return clip(shape).background(color.copy(alpha = alpha)).border(1.dp, rim, shape)
+    val soft = remember(image) { soften(image) }
+    val view = LocalView.current
+    var at by remember { mutableStateOf(Offset.Zero) }
+    return onGloballyPositioned { at = it.positionInRoot() }
+        .clip(shape)
+        .drawBehind {
+            drawCover(soft, view.rootView.width, view.rootView.height, at)
+            drawRect(base.copy(alpha = if (light) 0.35f else 0.18f))
+            drawRect(color.copy(alpha = alpha * 0.8f))
+        }
+        .border(1.dp, rim, shape)
+}
