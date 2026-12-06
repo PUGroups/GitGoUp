@@ -33,8 +33,8 @@ fun DownloadsButton(vm: MainViewModel) {
     IconButton(onClick = { vm.downloadsOpen = true }) {
         Box(contentAlignment = Alignment.Center) {
             if (Downloads.name != null && state == DownloadState.RUNNING) {
-                if (percent >= 0) CircularProgressIndicator(progress = { percent / 100f }, modifier = Modifier.size(40.dp), strokeWidth = 5.dp)
-                else CircularProgressIndicator(Modifier.size(40.dp), strokeWidth = 5.dp)
+                if (percent >= 0) CircularProgressIndicator(progress = { percent / 100f }, modifier = Modifier.size(40.dp), strokeWidth = 3.dp)
+                else CircularProgressIndicator(Modifier.size(40.dp), strokeWidth = 3.dp)
             }
             // The ring alone shows progress here; the number is on the page and in the notification.
             Glyph(R.drawable.gh_download, tone, 20.dp)

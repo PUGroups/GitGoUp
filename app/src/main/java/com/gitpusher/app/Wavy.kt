@@ -48,7 +48,7 @@ fun LinearProgressIndicator(
     progress: (() -> Float)? = null,
     color: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-    strokeWidth: Dp = 5.dp,
+    strokeWidth: Dp = 4.dp,
     height: Dp = 16.dp,
 ) {
     val transition = rememberInfiniteTransition(label = "wavy")
@@ -59,8 +59,8 @@ fun LinearProgressIndicator(
         val sw = strokeWidth.toPx().coerceAtMost(size.height * 0.5f)
         val half = sw / 2
         val cy = size.height / 2
-        val amp = (size.height / 2 - half).coerceAtLeast(0f).coerceAtMost(4.5.dp.toPx())
-        val lambda = 18.dp.toPx()
+        val amp = (size.height / 2 - half).coerceAtLeast(0f).coerceAtMost(3.dp.toPx())
+        val lambda = 22.dp.toPx()
         val gap = sw * 1.6f
         val left = half
         val right = size.width - half
@@ -101,7 +101,7 @@ fun CircularProgressIndicator(
     progress: (() -> Float)? = null,
     color: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-    strokeWidth: Dp = 5.dp,
+    strokeWidth: Dp = 4.dp,
 ) {
     val transition = rememberInfiniteTransition(label = "wavyCircle")
     val phase = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "phase")
@@ -109,12 +109,12 @@ fun CircularProgressIndicator(
     val grow = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Reverse), label = "grow")
     Canvas(modifier.defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)) {
         val side = min(size.width, size.height)
-        val sw = (strokeWidth.toPx() * if (side < 30.dp.toPx()) 0.8f else 1f).coerceAtMost(side * 0.22f)
-        val amp = if (side < 30.dp.toPx()) sw * 0.5f else sw * 0.85f
+        val sw = (strokeWidth.toPx() * if (side < 30.dp.toPx()) 0.7f else 0.9f).coerceAtMost(side * 0.22f)
+        val amp = if (side < 30.dp.toPx()) sw * 0.4f else sw * 0.55f
         val r = (side - sw) / 2 - amp
         if (r <= 0f) return@Canvas
         val centre = Offset(size.width / 2, size.height / 2)
-        val waves = max(3, (2 * PI * r / 8.dp.toPx()).roundToInt())
+        val waves = max(3, (2 * PI * r / 9.dp.toPx()).roundToInt())
         val gapDegrees = Math.toDegrees((sw * 1.5f / r).toDouble()).toFloat()
         fun wave(start: Float, sweep: Float) {
             if (sweep < 1f) return

@@ -1,5 +1,6 @@
 package com.gitpusher.app
 
+import androidx.compose.ui.draw.shadow
 import com.gitpusher.app.core.changePath
 import androidx.compose.ui.res.painterResource
 import androidx.activity.compose.BackHandler
@@ -174,7 +175,7 @@ private fun above(tree: Map<String, List<RepoEntry>>?, path: String): String {
 
 /** The management tab: browse the chosen branch, edit, rename or delete files and folders. */
 @Composable
-private fun Explorer(vm: MainViewModel, bottomInset: Dp, onEdit: (String) -> Unit) {
+private fun Explorer(vm: MainViewModel, bottomInset: Dp, topInset: Dp, onEdit: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val repo = vm.repoName()
     val branch = vm.branch.trim().ifEmpty { "main" }
@@ -244,7 +245,7 @@ private fun Explorer(vm: MainViewModel, bottomInset: Dp, onEdit: (String) -> Uni
     }
 
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp).padding(top = topInset), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (repo == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(vm.t("اختر مستودعًا من تبويب المستودع أولًا", "Choose a repository in the Repo tab first"), color = scheme.onSurfaceVariant)
@@ -391,7 +392,7 @@ fun EditorScreen(vm: MainViewModel, bottomInset: Dp = 0.dp, topInset: Dp = 0.dp)
 
     // No file open: the tab is the file manager.
     if (state.path == null) {
-        Explorer(vm, bottomInset) { picked -> scope.launch { open(vm, picked) } }
+        Explorer(vm, bottomInset, topInset) { picked -> scope.launch { open(vm, picked) } }
         return
     }
     BackHandler { leave { state.close(); searching = false } }
@@ -456,7 +457,9 @@ fun EditorScreen(vm: MainViewModel, bottomInset: Dp = 0.dp, topInset: Dp = 0.dp)
             if (searching) {
                 val count = remember(query, matchCase, state.edits) { findAll(state.text, query, !matchCase).size }
                 Column(
-                    Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(6.dp).clip(RoundedCornerShape(16.dp)).background(scheme.surface).border(1.dp, scheme.outlineVariant, RoundedCornerShape(16.dp)).padding(6.dp),
+                    Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(6.dp)
+                        .shadow(14.dp, RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp)).background(scheme.surfaceVariant)
+                        .border(1.5.dp, scheme.primary.copy(alpha = 0.55f), RoundedCornerShape(18.dp)).padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -534,7 +537,7 @@ private fun CompactField(value: String, onChange: (String) -> Unit, hint: String
     val shape = RoundedCornerShape(12.dp)
     androidx.compose.foundation.text.BasicTextField(
         value, onChange,
-        modifier.height(40.dp).clip(shape).background(scheme.surfaceVariant).border(1.dp, scheme.outlineVariant, shape).padding(horizontal = 10.dp),
+        modifier.height(40.dp).clip(shape).background(scheme.surface).border(1.dp, scheme.outlineVariant, shape).padding(horizontal = 10.dp),
         singleLine = true,
         textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, color = scheme.onSurface),
         cursorBrush = androidx.compose.ui.graphics.SolidColor(scheme.primary),

@@ -223,6 +223,8 @@ private fun Screen(vm: MainViewModel) {
                     }
                     AppTab.REPO -> Page { Repository(vm) }
                     AppTab.PUSH -> Column(Modifier.fillMaxSize().padding(top = LocalTopInset.current)) {
+                        // The room for the header is already taken above; the pages inside must not add it again.
+                        CompositionLocalProvider(LocalTopInset provides 0.dp) {
                         val count = (vm.fileList?.files?.size ?: 0) + vm.added.size
                         StepSwitch(
                             listOf(
@@ -245,6 +247,7 @@ private fun Screen(vm: MainViewModel) {
                                     IconLabel(R.drawable.gh_upload, vm.t("التالي: الإرسال", "Next: send"))
                                 }
                             }
+                        }
                         }
                     }
                     AppTab.ACTIONS -> Page { ActionsScreen(vm) }
