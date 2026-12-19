@@ -21,6 +21,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -55,7 +58,10 @@ fun LinearProgressIndicator(
     val phase = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "phase")
     val travel = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1900, easing = LinearEasing)), label = "travel")
     // A fixed height: a plain Canvas has none and would collapse to a hairline.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(modifier.height(height)) {
+      // Mirrored in right to left languages, so the bar fills and the wave travels from the start side.
+      scale(if (rtl) -1f else 1f, 1f, Offset(size.width / 2, size.height / 2)) {
         val sw = strokeWidth.toPx().coerceAtMost(size.height * 0.5f)
         val half = sw / 2
         val cy = size.height / 2
@@ -92,6 +98,7 @@ fun LinearProgressIndicator(
             wave(a, b)
             track(b + gap, right)
         }
+      }
     }
 }
 

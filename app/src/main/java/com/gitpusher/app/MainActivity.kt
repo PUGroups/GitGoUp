@@ -644,7 +644,7 @@ private fun Repository(vm: MainViewModel) {
         if (!vm.newRepo && vm.repo.isNotBlank()) RepoZipButton(vm)
         if (!vm.newRepo && vm.repo.isNotBlank()) ManageButtons(vm)
         MyRepositories(vm)
-        Toggle(vm.t("إنشاء مستودع جديد", "Create a new repository"), null, vm.newRepo) { vm.newRepo = it; vm.plan = null }
+        Toggle(vm.t("إنشاء مستودع جديد", "Create a new repository"), null, vm.newRepo) { vm.newRepo = it; vm.plan = null; vm.nameFromZip() }
         if (vm.newRepo) Toggle(vm.t("مستودع خاص", "Private repository"), null, vm.privateRepo) { vm.privateRepo = it }
         if (vm.newRepo) NewRepoPanel(vm)
         GroupTitle(vm.t("إعدادات الرفع", "Upload settings"))

@@ -666,6 +666,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun removeAddedFolder(name: String) { added.removeAll { it.name.startsWith("$name/") }; plan = null }
     fun removeAdded(file: AddedFile) { added.remove(file); plan = null }
+    private var autoName: String? = null
+
+    /** A new repository takes its name from the zip, unless the person already typed one. */
+    fun nameFromZip() {
+        val zip = zipName ?: return
+        if (!newRepo) return
+        val full = repo.removePrefix("https://github.com/").removePrefix("http://github.com/")
+        val owner = if ('/' in full) full.substringBefore('/') else login.orEmpty()
+        val typed = if ('/' in full) full.substringAfter('/') else full
+        if (typed.isNotBlank() && typed != autoName && full !in repos) return
+        val name = zip.removeSuffix(".zip").removeSuffix(".ZIP").trim()
+            .replace(Regex("\\s+"), "-").replace(Regex("[^\\p{L}\\p{N}._-]"), "").trim('-', '.')
+        if (name.isEmpty()) return
+        autoName = name
+        editRepo(if (owner.isEmpty()) name else "$owner/$name")
+    }
+
     fun clearZip() { entries = emptyList(); zipName = null; refreshFiles() }
 
     /** Zip files plus hand-added files; a hand-added file replaces a zip file with the same path. */
@@ -691,7 +708,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val bytes = resolver.openInputStream(uri)!!.use { it.readBytes() }
                     name to Zip.read(bytes)
                 }
-                entries = parsed; zipName = name; refreshFiles()
+                entries = parsed; zipName = name; refreshFiles(); nameFromZip()
             } catch (e: Exception) {
                 entries = emptyList(); zipName = null; fileList = null; error = readError(e)
             } catch (e: OutOfMemoryError) {
