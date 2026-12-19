@@ -32,6 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -84,13 +87,19 @@ fun BubbleBar(items: List<BubbleItem>, selected: Int, behind: GraphicsLayer, beh
                     .selectable(active, role = Role.Tab) { onSelect(index) },
                 contentAlignment = Alignment.Center,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    // On the selected tab the count sits after the name, so it never covers it.
-                    if (active) Glyph(item.icon, tint, 24.dp)
-                    else BadgedBox(badge = { item.badge?.let { Badge { Text(it) } } }) { Glyph(item.icon, tint, 24.dp) }
-                    if (p > 0.02f) Row(Modifier.graphicsLayer { alpha = p }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(item.label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                        if (active) item.badge?.let {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // The icon is the same element in both states, so it glides instead of being replaced.
+                    BadgedBox(badge = { item.badge?.let { Badge(Modifier.graphicsLayer { alpha = 1f - p }) { Text(it) } } }) { Glyph(item.icon, tint, 24.dp) }
+                    // The name and the count open out as the tab widens, and the icon is pushed aside smoothly.
+                    Row(
+                        Modifier.layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+                            layout((placeable.width * p).roundToInt(), placeable.height) { placeable.placeRelative(0, 0) }
+                        }.graphicsLayer { alpha = p },
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Text(item.label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 5.dp))
+                        item.badge?.let {
                             Box(Modifier.background(scheme.onPrimary, CircleShape).padding(horizontal = 6.dp, vertical = 1.dp)) {
                                 Text(it, color = scheme.primary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                             }
