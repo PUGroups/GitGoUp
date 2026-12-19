@@ -1,10 +1,9 @@
 name: Build APK
 
+# Builds only when asked (Run workflow button) or when a v* tag is pushed. Commits alone do not start a build.
 on:
   push:
-    branches: [main, master]
     tags: ['v*']
-  pull_request:
   workflow_dispatch:
 
 permissions:
