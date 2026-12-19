@@ -124,6 +124,7 @@ fun ActionsScreen(vm: MainViewModel) {
     var editing by remember(vm.repo) { mutableStateOf<ReleaseItem?>(null) }
     var rerunning by remember { mutableStateOf(false) }
     var confirmRerun by remember { mutableStateOf(false) }
+    var confirmCancel by remember { mutableStateOf(false) }
     // GitHub's lists can lag behind a change for a moment, so the change is also applied here.
     val removed = remember(vm.repo) { mutableStateListOf<String>() }
     val edited = remember(vm.repo) { mutableStateMapOf<Long, Pair<String, String>>() }
@@ -245,7 +246,14 @@ fun ActionsScreen(vm: MainViewModel) {
                 }
             }
             if (!run.done) PillAction(R.drawable.gh_x, vm.t("إلغاء البناء", "Cancel build"), danger, filled = false,
-                onClick = {
+                onClick = { confirmCancel = true },
+            )
+            if (confirmCancel) AppDialog(
+                R.drawable.gh_x, danger,
+                vm.t("إلغاء البناء", "Cancel build"),
+                vm.t("هل تريد إلغاء العملية #${run.number} الآن؟", "Cancel build #${run.number} now?"),
+                vm.t("نعم، ألغِ البناء", "Yes, cancel"), onConfirm = {
+                    confirmCancel = false
                     act {
                         vm.withRepo { api, base -> api.call("POST", "$base/actions/runs/${run.id}/cancel") }
                         Toast.makeText(context, vm.t("طُلب إلغاء البناء", "Cancel requested"), Toast.LENGTH_SHORT).show()
@@ -253,6 +261,7 @@ fun ActionsScreen(vm: MainViewModel) {
                         attempt++
                     }
                 },
+                onDismiss = { confirmCancel = false }, cancel = vm.t("رجوع", "Back"),
             )
             else PillAction(R.drawable.gh_sync, vm.t("إعادة البناء", "Re-run build"), MaterialTheme.colorScheme.primary, filled = true,
                 enabled = run.done && !rerunning, onClick = { confirmRerun = true },
