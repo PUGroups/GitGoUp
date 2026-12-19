@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -51,6 +52,7 @@ fun BubbleBar(items: List<BubbleItem>, selected: Int, behind: GraphicsLayer, beh
     val blurred = rememberGraphicsLayer()
     var origin by remember { mutableStateOf(Offset.Zero) }
     val canBlur = Build.VERSION.SDK_INT >= 31
+    remember(blurred) { if (canBlur) blurred.renderEffect = BlurEffect(36f, 36f, TileMode.Clamp); 0 }
     val glass = if (canBlur) (if (light) Color.White else Color.Black).copy(alpha = if (light) 0.42f else 0.38f) else scheme.surface.copy(alpha = 0.95f)
     val rim = Brush.verticalGradient(listOf(Color.White.copy(alpha = if (light) 0.9f else 0.28f), Color.White.copy(alpha = if (light) 0.35f else 0.06f)))
     Row(
@@ -59,7 +61,6 @@ fun BubbleBar(items: List<BubbleItem>, selected: Int, behind: GraphicsLayer, beh
             .clip(CircleShape)
             .drawBehind {
                 if (canBlur) {
-                    blurred.renderEffect = BlurEffect(36f, 36f, TileMode.Clamp)
                     blurred.record {
                         val at = behindAt()
                         translate(at.x - origin.x, at.y - origin.y) { drawLayer(behind) }
@@ -74,11 +75,12 @@ fun BubbleBar(items: List<BubbleItem>, selected: Int, behind: GraphicsLayer, beh
     ) {
         items.forEachIndexed { index, item ->
             val active = index == selected
-            val weight by animateFloatAsState(if (active) 2.7f else 1f, spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMedium), label = "weight")
-            val back by animateColorAsState(if (active) scheme.primary else Color.Transparent, tween(240), label = "back")
-            val tint by animateColorAsState(if (active) scheme.onPrimary else scheme.onSurfaceVariant, tween(240), label = "tint")
+            // One progress value drives the width, the colours and the label, so they always move together without a bounce.
+            val p by animateFloatAsState(if (active) 1f else 0f, spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow), label = "tab")
+            val back = scheme.primary.copy(alpha = p)
+            val tint = lerp(scheme.onSurfaceVariant, scheme.onPrimary, p)
             Box(
-                Modifier.weight(weight).fillMaxHeight().clip(CircleShape).background(back)
+                Modifier.weight(1f + 1.7f * p).fillMaxHeight().clip(CircleShape).background(back)
                     .selectable(active, role = Role.Tab) { onSelect(index) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -86,9 +88,9 @@ fun BubbleBar(items: List<BubbleItem>, selected: Int, behind: GraphicsLayer, beh
                     // On the selected tab the count sits after the name, so it never covers it.
                     if (active) Glyph(item.icon, tint, 24.dp)
                     else BadgedBox(badge = { item.badge?.let { Badge { Text(it) } } }) { Glyph(item.icon, tint, 24.dp) }
-                    if (active) {
+                    if (p > 0.02f) Row(Modifier.graphicsLayer { alpha = p }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text(item.label, color = tint, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                        item.badge?.let {
+                        if (active) item.badge?.let {
                             Box(Modifier.background(scheme.onPrimary, CircleShape).padding(horizontal = 6.dp, vertical = 1.dp)) {
                                 Text(it, color = scheme.primary, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                             }
