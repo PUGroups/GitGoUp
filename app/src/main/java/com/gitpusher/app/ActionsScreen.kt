@@ -21,6 +21,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -242,7 +244,7 @@ fun ActionsScreen(vm: MainViewModel) {
                     )
                 }
             }
-            if (!run.done) OutlinedButton(
+            if (!run.done) PillAction(R.drawable.gh_x, vm.t("إلغاء البناء", "Cancel build"), danger, filled = false,
                 onClick = {
                     act {
                         vm.withRepo { api, base -> api.call("POST", "$base/actions/runs/${run.id}/cancel") }
@@ -251,12 +253,10 @@ fun ActionsScreen(vm: MainViewModel) {
                         attempt++
                     }
                 },
-                modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = danger),
-            ) { IconLabel(R.drawable.gh_x, vm.t("إلغاء البناء", "Cancel build")) }
-            else OutlinedButton(
-                onClick = { confirmRerun = true },
-                enabled = run.done && !rerunning, modifier = Modifier.fillMaxWidth(),
-            ) { IconLabel(R.drawable.gh_sync, vm.t("إعادة البناء", "Re-run build")) }
+            )
+            else PillAction(R.drawable.gh_sync, vm.t("إعادة البناء", "Re-run build"), MaterialTheme.colorScheme.primary, filled = true,
+                enabled = run.done && !rerunning, onClick = { confirmRerun = true },
+            )
             if (confirmRerun) AppDialog(
                 R.drawable.gh_sync, MaterialTheme.colorScheme.primary,
                 vm.t("إعادة البناء", "Re-run build"),
@@ -282,13 +282,11 @@ fun ActionsScreen(vm: MainViewModel) {
             artifacts[run.id]?.let { list ->
                 if (list.isEmpty()) Text(vm.t("لا توجد مخرجات", "No artifacts"), color = muted, fontSize = 12.sp)
                 list.forEach { item ->
-                    OutlinedButton(
-                        onClick = { save("${item.name}.zip", "actions/artifacts/${item.id}/zip", "application/vnd.github+json") },
-                        enabled = !item.expired, modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        val size = if (item.size < 1048576) "${item.size / 1024} KB" else "${item.size / 1048576} MB"
-                        IconLabel(R.drawable.gh_zip, "${item.name} · " + if (item.expired) vm.t("منتهي", "expired") else size)
-                    }
+                    val size = if (item.size < 1048576) "${item.size / 1024} KB" else "${item.size / 1048576} MB"
+                    PillAction(
+                        R.drawable.gh_zip, "${item.name} · " + if (item.expired) vm.t("منتهي", "expired") else size, MaterialTheme.colorScheme.secondary, filled = false,
+                        enabled = !item.expired, onClick = { save("${item.name}.zip", "actions/artifacts/${item.id}/zip", "application/vnd.github+json") },
+                    )
                 }
             }
         }
@@ -383,17 +381,35 @@ private fun ItemCard(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** Three equal buttons under each run: icon above label, tinted with its own colour. */
+/** Three equal buttons under each run: a round icon above the label, in a soft tinted capsule with a fine edge. */
 @Composable
 private fun RowScope.ActionButton(icon: Int, label: String, tone: Color, enabled: Boolean = true, onClick: () -> Unit) {
     val color = if (enabled) tone else MaterialTheme.colorScheme.outline
+    val shape = RoundedCornerShape(22.dp)
     Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(color.copy(alpha = 0.12f))
+        Modifier.weight(1f).clip(shape).background(color.copy(alpha = 0.10f)).border(1.dp, color.copy(alpha = 0.32f), shape)
             .clickable(enabled = enabled, onClick = onClick).padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Glyph(icon, color, 18.dp)
+        Box(Modifier.size(34.dp).background(color.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) { Glyph(icon, color, 18.dp) }
         Text(label, color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+/** A full width capsule: [filled] for the main action of a card, a tinted outline for the others. */
+@Composable
+private fun PillAction(icon: Int, label: String, tone: Color, filled: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(26.dp)
+    val color = if (enabled) tone else MaterialTheme.colorScheme.outline
+    val ink = if (filled && enabled) MaterialTheme.colorScheme.onPrimary else color
+    val base = Modifier.fillMaxWidth().height(50.dp).clip(shape)
+    Row(
+        (if (filled) base.background(color.copy(alpha = if (enabled) 1f else 0.25f)) else base.background(color.copy(alpha = 0.10f)).border(1.dp, color.copy(alpha = 0.40f), shape))
+            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Glyph(icon, ink, 20.dp)
+        Text(label, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
