@@ -18,7 +18,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
-        versionName = "3.81.1"
+        versionName = "3.82.0"
         buildConfigField("String", "OAUTH_CLIENT_ID", "\"$oauthClientId\"")
     }
     if (keystorePath != null) {
@@ -32,6 +32,15 @@ android {
         }
         buildTypes { getByName("release") { signingConfig = signingConfigs.getByName("release") } }
     }
+    buildTypes {
+        // Removes the unused parts of Compose, Material and the other libraries; this is what makes the APK small.
+        getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+    packaging { resources { excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin", "kotlin-tooling-metadata.json") } }
     lint { checkReleaseBuilds = false }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
