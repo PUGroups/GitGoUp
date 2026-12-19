@@ -138,7 +138,8 @@ fun Modifier.wallpaper(): Modifier {
  */
 @Composable
 fun Modifier.frostedGlass(shape: Shape, color: Color = MaterialTheme.colorScheme.surface): Modifier {
-    val edge = MaterialTheme.colorScheme.outlineVariant
+    val dim = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val edge = if (dim) Color.White.copy(alpha = 0.13f) else MaterialTheme.colorScheme.outlineVariant
     val image = currentImage()
     if (image == null) return clip(shape).background(color).border(1.dp, edge, shape)
     val soft = remember(image) { soften(image) }

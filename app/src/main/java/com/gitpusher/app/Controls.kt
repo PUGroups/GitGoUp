@@ -36,41 +36,41 @@ private val pill = RoundedCornerShape(26.dp)
 
 /** The thin edge around buttons and fields. */
 @Composable
-private fun edge() = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.60f))
+private fun edge() = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
 
 @Composable
 private fun ButtonText(content: @Composable RowScope.() -> Unit): @Composable RowScope.() -> Unit = {
-    ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold)) { content() }
+    ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold)) { content() }
 }
 
 @Composable
 fun Button(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = pill,
     colors: ButtonColors = ButtonDefaults.buttonColors(
-        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.40f),
     ),
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding, content: @Composable RowScope.() -> Unit,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp), content: @Composable RowScope.() -> Unit,
 ) = androidx.compose.material3.Button(
-    onClick, modifier.defaultMinSize(minHeight = 52.dp), enabled, shape, colors, border = edge(), contentPadding = contentPadding, content = ButtonText(content),
+    onClick, modifier.defaultMinSize(minHeight = 52.dp), enabled, shape, colors, contentPadding = contentPadding, content = ButtonText(content),
 )
 
 @Composable
 fun FilledTonalButton(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = pill,
     colors: ButtonColors = ButtonDefaults.filledTonalButtonColors(
-        containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface,
-        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f), contentColor = MaterialTheme.colorScheme.primary,
+        disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
     ),
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding, content: @Composable RowScope.() -> Unit,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp), content: @Composable RowScope.() -> Unit,
 ) = androidx.compose.material3.FilledTonalButton(
-    onClick, modifier.defaultMinSize(minHeight = 52.dp), enabled, shape, colors, border = edge(), contentPadding = contentPadding, content = ButtonText(content),
+    onClick, modifier.defaultMinSize(minHeight = 52.dp), enabled, shape, colors, border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 0.28f else 0.10f)), contentPadding = contentPadding, content = ButtonText(content),
 )
 
 @Composable
 fun OutlinedButton(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, shape: Shape = pill,
-    colors: ButtonColors = ButtonDefaults.outlinedButtonColors(),
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding, content: @Composable RowScope.() -> Unit,
+    colors: ButtonColors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 10.dp), content: @Composable RowScope.() -> Unit,
 ) = androidx.compose.material3.OutlinedButton(
     onClick, modifier.defaultMinSize(minHeight = 52.dp), enabled, shape, colors,
     border = edge(), contentPadding = contentPadding, content = ButtonText(content),
@@ -86,10 +86,10 @@ fun OutlinedTextField(
     isError: Boolean = false, visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default, keyboardActions: KeyboardActions = KeyboardActions.Default,
     singleLine: Boolean = false, maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE, minLines: Int = 1,
-    shape: Shape = RoundedCornerShape(20.dp), colors: TextFieldColors = skyFieldColors(),
+    shape: Shape = RoundedCornerShape(22.dp), colors: TextFieldColors = skyFieldColors(),
 ) = androidx.compose.material3.TextField(
     value = value, onValueChange = onValueChange,
-    modifier = modifier.border(1.dp, if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), shape), enabled = enabled, readOnly = readOnly, textStyle = textStyle,
+    modifier = modifier.border(1.dp, if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary.copy(alpha = 0.32f), shape), enabled = enabled, readOnly = readOnly, textStyle = textStyle,
     label = label, placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = trailingIcon, prefix = prefix, suffix = suffix,
     isError = isError, visualTransformation = visualTransformation, keyboardOptions = keyboardOptions, keyboardActions = keyboardActions,
     singleLine = singleLine, maxLines = maxLines, minLines = minLines, shape = shape, colors = colors,
@@ -100,7 +100,7 @@ fun OutlinedTextField(
 fun skyFieldColors(): TextFieldColors {
     val scheme = MaterialTheme.colorScheme
     val none = Color.Transparent
-    val field = scheme.surfaceVariant
+    val field = scheme.surfaceVariant.copy(alpha = 0.55f)
     return TextFieldDefaults.colors(
         focusedContainerColor = field, unfocusedContainerColor = field, disabledContainerColor = field,
         errorContainerColor = lerp(field, scheme.error, 0.12f),
