@@ -87,6 +87,14 @@ class MainActivity : ComponentActivity() {
         vm.checkStorage()
     }
 
+    /** The icon wanted by the current theme. It is applied only when the app goes to the background, because changing it kills the app on some phones. */
+    private var iconDark: Boolean? = null
+
+    override fun onStop() {
+        super.onStop()
+        iconDark?.let { if (!isChangingConfigurations) ThemeIcon.set(this, it) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -103,7 +111,7 @@ class MainActivity : ComponentActivity() {
             val dark = !pal.light
             val scheme = schemeOf(pal)
             SideEffect {
-                ThemeIcon.set(this@MainActivity, dark)
+                iconDark = dark
                 // Keep the system bars readable in both themes.
                 window.statusBarColor = scheme.background.toArgb()
                 window.navigationBarColor = scheme.background.toArgb()
