@@ -72,14 +72,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var sending by mutableStateOf(false)
     var themeColor by mutableStateOf(ThemeColor.values().firstOrNull { it.name == prefs.getString("theme_color", null) } ?: ThemeColor.SKY)
     init {
-        Backdrop.choice = prefs.getInt("wallpaper", 0)
+        Backdrop.choice = prefs.getInt("wallpaper_v2", 0)
         Backdrop.glow = prefs.getBoolean("wallpaper_glow", false)
-        if (Backdrop.choice == 5) loadCustomWallpaper()
+        if (Backdrop.choice == Backdrop.CUSTOM) loadCustomWallpaper()
     }
     private fun customFile() = java.io.File(getApplication<android.app.Application>().filesDir, "wallpaper.jpg")
     private fun loadCustomWallpaper() {
         val file = customFile()
-        if (!file.isFile) { Backdrop.custom = null; if (Backdrop.choice == 5) changeWallpaper(0); return }
+        if (!file.isFile) { Backdrop.custom = null; if (Backdrop.choice == Backdrop.CUSTOM) changeWallpaper(0); return }
         Backdrop.custom = android.graphics.BitmapFactory.decodeFile(file.path)?.asImageBitmap()
     }
     /** Copies the chosen picture, scaled down, into the app and shows it as the background. */
@@ -98,11 +98,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     customFile().outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
                     Backdrop.custom = bitmap.asImageBitmap()
                 }
-                changeWallpaper(5)
+                changeWallpaper(Backdrop.CUSTOM)
             } catch (e: Exception) { error = e.message }
         }
     }
-    fun changeWallpaper(value: Int) { Backdrop.choice = value; prefs.edit().putInt("wallpaper", value).apply() }
+    fun changeWallpaper(value: Int) { Backdrop.choice = value; prefs.edit().putInt("wallpaper_v2", value).apply() }
     fun changeWallpaperGlow(value: Boolean) { Backdrop.glow = value; prefs.edit().putBoolean("wallpaper_glow", value).apply() }
     fun changeThemeColor(value: ThemeColor) { themeColor = value; prefs.edit().putString("theme_color", value.name).apply() }
     fun changeTheme(value: ThemeMode) { theme = value; prefs.edit().putString("theme", value.name).apply() }

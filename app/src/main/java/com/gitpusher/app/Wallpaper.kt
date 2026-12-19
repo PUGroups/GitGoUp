@@ -25,29 +25,64 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** The picture behind the app: 0 = none, 1..4 = the wallpapers below. */
+/** The background behind the app: 0 = none, 1..presets.size = a built-in colour scene, [CUSTOM] = the user's picture. */
 object Backdrop {
+    const val CUSTOM = 9
     var choice by mutableStateOf(0)
     var glow by mutableStateOf(false)
-    /** The picture the user chose from the phone (choice 5). */
+    /** The picture the user chose from the phone. */
     var custom by mutableStateOf<ImageBitmap?>(null)
-    val matte = listOf(R.drawable.wp_night_blue, R.drawable.wp_nature_green, R.drawable.wp_love_purple, R.drawable.wp_school_orange)
-    val bright = listOf(R.drawable.wp_night_blue_glow, R.drawable.wp_nature_green_glow, R.drawable.wp_love_purple_glow, R.drawable.wp_school_orange_glow)
-    val names = listOf("ليلي" to "Night", "طبيعة" to "Nature", "حب" to "Love", "مدرسة" to "School")
+
+    class Preset(val ar: String, val en: String, val base: Int, val far: Int, val accent: Int)
+    val presets = listOf(
+        Preset("شفق", "Aurora", 0xFF0B1B3A.toInt(), 0xFF0E6B6B.toInt(), 0xFF7B3FE4.toInt()),
+        Preset("غروب", "Sunset", 0xFF2B1055.toInt(), 0xFFD2456B.toInt(), 0xFFFF9A3C.toInt()),
+        Preset("محيط", "Ocean", 0xFF021B3B.toInt(), 0xFF0A74B9.toInt(), 0xFF2DD4BF.toInt()),
+        Preset("غابة", "Forest", 0xFF04201A.toInt(), 0xFF1F7A4D.toInt(), 0xFFB5E04A.toInt()),
+        Preset("توت", "Berry", 0xFF260A3A.toInt(), 0xFF9B2D8E.toInt(), 0xFFFF5FA2.toInt()),
+        Preset("جمر", "Ember", 0xFF2A0A0A.toInt(), 0xFFB5441C.toInt(), 0xFFFFC23C.toInt()),
+        Preset("منتصف الليل", "Midnight", 0xFF05070F.toInt(), 0xFF1D2B64.toInt(), 0xFF4F6BFF.toInt()),
+        Preset("لاجون", "Lagoon", 0xFF1E2A33.toInt(), 0xFF2F8F83.toInt(), 0xFFF8C291.toInt()),
+    )
+
+    private val cache = HashMap<Int, ImageBitmap>()
+
+    /** A scene drawn in code: a diagonal gradient with two soft glows. No image files. */
+    fun render(index: Int, bright: Boolean): ImageBitmap = cache.getOrPut(index * 2 + if (bright) 1 else 0) {
+        val p = presets[index - 1]
+        fun lift(c: Int) = if (!bright) c else android.graphics.Color.rgb(
+            (android.graphics.Color.red(c) * 0.7f + 255 * 0.3f).toInt(), (android.graphics.Color.green(c) * 0.7f + 255 * 0.3f).toInt(),
+            (android.graphics.Color.blue(c) * 0.7f + 255 * 0.3f).toInt(),
+        )
+        val w = 360; val h = 640
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        paint.shader = android.graphics.LinearGradient(0f, 0f, w * 0.8f, h.toFloat(), lift(p.base), lift(p.far), android.graphics.Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        fun glow(cx: Float, cy: Float, r: Float, color: Int, alpha: Int) {
+            val c = lift(color)
+            paint.shader = android.graphics.RadialGradient(cx, cy, r, android.graphics.Color.argb(alpha, android.graphics.Color.red(c), android.graphics.Color.green(c), android.graphics.Color.blue(c)), android.graphics.Color.TRANSPARENT, android.graphics.Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        }
+        glow(w * 0.15f, h * 0.20f, w * 0.95f, p.accent, 150)
+        glow(w * 0.90f, h * 0.85f, w * 1.05f, p.far, 170)
+        bitmap.asImageBitmap()
+    }
 }
 
 /** The picture chosen as background, or null for none. */
 @Composable
-private fun currentImage(): ImageBitmap? {
-    val id = if (Backdrop.choice == 0 || Backdrop.choice == 5) null else (if (Backdrop.glow) Backdrop.bright else Backdrop.matte)[Backdrop.choice - 1]
-    return if (Backdrop.choice == 5) Backdrop.custom else if (id != null) ImageBitmap.imageResource(id) else null
+private fun currentImage(): ImageBitmap? = when (Backdrop.choice) {
+    0 -> null
+    Backdrop.CUSTOM -> Backdrop.custom
+    else -> remember(Backdrop.choice, Backdrop.glow) { Backdrop.render(Backdrop.choice.coerceIn(1, Backdrop.presets.size), Backdrop.glow) }
 }
 
 /** A very soft copy of [src]: shrunk a lot, then enlarged smoothly. Works on every Android version. */
