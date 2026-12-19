@@ -121,6 +121,7 @@ fun ActionsScreen(vm: MainViewModel) {
     var logOf by remember(vm.repo) { mutableStateOf<RunItem?>(null) }
     var editing by remember(vm.repo) { mutableStateOf<ReleaseItem?>(null) }
     var rerunning by remember { mutableStateOf(false) }
+    var confirmRerun by remember { mutableStateOf(false) }
     // GitHub's lists can lag behind a change for a moment, so the change is also applied here.
     val removed = remember(vm.repo) { mutableStateListOf<String>() }
     val edited = remember(vm.repo) { mutableStateMapOf<Long, Pair<String, String>>() }
@@ -253,7 +254,15 @@ fun ActionsScreen(vm: MainViewModel) {
                 modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = danger),
             ) { IconLabel(R.drawable.gh_x, vm.t("إلغاء البناء", "Cancel build")) }
             else OutlinedButton(
-                onClick = {
+                onClick = { confirmRerun = true },
+                enabled = run.done && !rerunning, modifier = Modifier.fillMaxWidth(),
+            ) { IconLabel(R.drawable.gh_sync, vm.t("إعادة البناء", "Re-run build")) }
+            if (confirmRerun) AppDialog(
+                R.drawable.gh_sync, MaterialTheme.colorScheme.primary,
+                vm.t("إعادة البناء", "Re-run build"),
+                vm.t("هل تريد إعادة بناء العملية #${run.number} الآن؟", "Re-run build #${run.number} now?"),
+                vm.t("نعم، أعد البناء", "Yes, re-run"), onConfirm = {
+                    confirmRerun = false
                     rerunning = true
                     act {
                         try {
@@ -268,8 +277,8 @@ fun ActionsScreen(vm: MainViewModel) {
                         }
                     }
                 },
-                enabled = run.done && !rerunning, modifier = Modifier.fillMaxWidth(),
-            ) { IconLabel(R.drawable.gh_sync, vm.t("إعادة البناء", "Re-run build")) }
+                onDismiss = { confirmRerun = false }, cancel = vm.t("إلغاء", "Cancel"),
+            )
             artifacts[run.id]?.let { list ->
                 if (list.isEmpty()) Text(vm.t("لا توجد مخرجات", "No artifacts"), color = muted, fontSize = 12.sp)
                 list.forEach { item ->
