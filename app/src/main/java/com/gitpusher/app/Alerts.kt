@@ -3,6 +3,7 @@ package com.gitpusher.app
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.core.animateFloat
 import androidx.annotation.DrawableRes
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -99,9 +100,11 @@ fun GlowingText(text: String) {
         label = "glowPulse",
     )
     val gold = Color(0xFFFFC53D)
+    // Pale gold shines on dark glass; on light glass the letters turn deep amber so they stay readable.
+    val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
     Text(
         text, Modifier.fillMaxWidth().padding(bottom = 10.dp), textAlign = TextAlign.Center, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
-        color = androidx.compose.ui.graphics.lerp(Color.White, gold, 0.55f),
+        color = if (light) Color(0xFF8A4B00) else androidx.compose.ui.graphics.lerp(Color.White, gold, 0.55f),
         style = androidx.compose.ui.text.TextStyle(
             shadow = androidx.compose.ui.graphics.Shadow(gold.copy(alpha = pulse), androidx.compose.ui.geometry.Offset.Zero, 10f + 26f * pulse),
         ),

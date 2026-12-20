@@ -3,6 +3,7 @@ package com.gitpusher.app
 import androidx.compose.ui.layout.onSizeChanged
 import android.widget.Toast
 import android.content.ClipData
+import androidx.compose.ui.text.style.TextOverflow
 import android.content.ClipboardManager
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -437,16 +438,18 @@ private fun PushPage(vm: MainViewModel, onOpen: (AppTab) -> Unit, onFiles: () ->
 @Composable
 private fun SummaryRow(vm: MainViewModel, label: String, @DrawableRes icon: Int, text: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick).padding(12.dp),
+        Modifier.fillMaxWidth().tile(RoundedCornerShape(22.dp))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Glyph(icon, tint = accent)
+        Box(Modifier.size(38.dp).background(accent.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) { Glyph(icon, tint = accent, size = 20.dp) }
         Column(Modifier.weight(1f)) {
             Text(label, color = muted, fontSize = 11.sp)
-            Text(text, fontWeight = FontWeight.Medium)
+            Text(text, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Text(vm.t("تعديل", "Edit"), color = accent, fontSize = 12.sp)
+        Box(Modifier.background(accent.copy(alpha = 0.14f), CircleShape).padding(horizontal = 12.dp, vertical = 5.dp)) {
+            Text(vm.t("تعديل", "Edit"), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -697,7 +700,7 @@ private fun ZipFile(vm: MainViewModel) {
 @Composable
 private fun Code(lines: List<String>) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 160.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp)).verticalScroll(rememberScrollState()).padding(10.dp)) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 160.dp).tile(RoundedCornerShape(18.dp)).verticalScroll(rememberScrollState()).padding(10.dp)) {
             Text(lines.joinToString("\n"), fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = muted)
         }
     }

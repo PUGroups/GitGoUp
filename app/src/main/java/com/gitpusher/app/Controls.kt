@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -107,4 +109,11 @@ fun skyFieldColors(): TextFieldColors {
         focusedIndicatorColor = none, unfocusedIndicatorColor = none, disabledIndicatorColor = none, errorIndicatorColor = none,
         cursorColor = scheme.primary,
     )
+}
+
+/** A tile inside a glass card: see-through fill, a fine rim in the theme colour, soft corners. */
+@Composable
+fun Modifier.tile(shape: Shape = RoundedCornerShape(20.dp)): Modifier {
+    val scheme = MaterialTheme.colorScheme
+    return clip(shape).background(scheme.surfaceVariant.copy(alpha = 0.55f), shape).border(1.dp, scheme.primary.copy(alpha = 0.22f), shape)
 }

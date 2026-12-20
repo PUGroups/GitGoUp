@@ -198,7 +198,7 @@ private fun LtrAddress(value: String) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Text(
             value, fontFamily = FontFamily.Monospace, fontSize = 13.sp, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(10.dp),
+            modifier = Modifier.fillMaxWidth().tile(RoundedCornerShape(18.dp)).padding(12.dp),
         )
     }
 }
