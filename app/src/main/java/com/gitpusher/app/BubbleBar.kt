@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
@@ -133,4 +134,29 @@ fun StepSwitch(steps: List<Pair<Int, String>>, selected: Int, onSelect: (Int) ->
             }
         }
     }
+}
+
+/** Frosted glass like the bottom bar: what is behind is drawn again, blurred, under a light tint and a bright rim. */
+@Composable
+fun Modifier.blurGlass(behind: GraphicsLayer, behindAt: () -> Offset, shape: Shape): Modifier {
+    if (Build.VERSION.SDK_INT < 31) return softGlass(shape)
+    val scheme = MaterialTheme.colorScheme
+    val light = scheme.background.luminance() > 0.5f
+    val blurred = rememberGraphicsLayer()
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    remember(blurred) { blurred.renderEffect = BlurEffect(36f, 36f, TileMode.Clamp); 0 }
+    val glass = (if (light) Color.White else Color.Black).copy(alpha = if (light) 0.42f else 0.34f)
+    val rim = Brush.verticalGradient(listOf(Color.White.copy(alpha = if (light) 0.9f else 0.30f), Color.White.copy(alpha = if (light) 0.35f else 0.07f)))
+    return onGloballyPositioned { origin = it.positionInRoot() }
+        .clip(shape)
+        .drawBehind {
+            blurred.record {
+                val at = behindAt()
+                translate(at.x - origin.x, at.y - origin.y) { drawLayer(behind) }
+            }
+            drawLayer(blurred)
+            drawRect(glass)
+            drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (light) 0.35f else 0.10f), Color.Transparent)))
+        }
+        .border(1.dp, rim, shape)
 }

@@ -295,7 +295,7 @@ private fun Screen(vm: MainViewModel) {
         }
         if (headerShown) Box(
             Modifier.align(Alignment.TopCenter).onSizeChanged { headerHeight = with(density) { it.height.toDp() } }
-                .padding(horizontal = 12.dp, vertical = 8.dp).softGlass(RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp).blurGlass(behind, { behindAt }, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 8.dp),
         ) { Header(vm) }
         }
     }
