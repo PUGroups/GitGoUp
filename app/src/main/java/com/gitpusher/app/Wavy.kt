@@ -78,12 +78,13 @@ fun LinearProgressIndicator(
         fun wave(a: Float, b: Float) {
             if (b - a < 1f) return
             val path = Path()
+            // The ripples run from the head back to the tail, so the head is what seems to crawl forward.
             // Short waves are flatter, and both ends settle to the middle line, so the shape never snaps.
             val grow = ((b - a) / (lambda * 1.5f)).coerceIn(0f, 1f)
             var x = a
             while (true) {
                 val edge = min(1f, min(x - a, b - x) / (lambda * 0.5f))
-                val y = cy + amp * grow * edge * sin(2 * PI * (x / lambda - phase.value)).toFloat()
+                val y = cy + amp * grow * edge * sin(2 * PI * (x / lambda + phase.value)).toFloat()
                 if (x == a) path.moveTo(x, y) else path.lineTo(x, y)
                 if (x >= b) break
                 x = min(x + 2f, b)
@@ -138,7 +139,7 @@ fun CircularProgressIndicator(
             val steps = max(2, (sweep / 3f).toInt())
             for (i in 0..steps) {
                 val angle = Math.toRadians((start + sweep * i / steps).toDouble())
-                val radius = r + amp * sin(waves * angle - 2 * PI * phase.value).toFloat()
+                val radius = r + amp * sin(waves * angle + 2 * PI * phase.value).toFloat()
                 val p = Offset(centre.x + radius * cos(angle).toFloat(), centre.y + radius * sin(angle).toFloat())
                 if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
             }
