@@ -78,26 +78,17 @@ private fun LogWindow(vm: MainViewModel) {
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // Follow the newest line.
     LaunchedEffect(vm.logs.size, vm.logs.lastOrNull()) { if (vm.logs.isNotEmpty()) list.scrollToItem(vm.logs.lastIndex) }
-    // A log is always dark and left-to-right, like a terminal.
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF0D1117))) {
-            Row(
-                Modifier.fillMaxWidth().background(Color(0xFF161B22)).clickable { open = !open }.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                listOf(Color(0xFFFF5F57), Color(0xFFFEBC2E), Color(0xFF28C840)).forEach { Box(Modifier.size(10.dp).background(it, CircleShape)) }
-                Text("Logs · ${vm.logs.size}", Modifier.padding(start = 6.dp), color = Color(0xFF8B949E), fontSize = 12.sp, fontFamily = FontFamily.Monospace)
-                Spacer(Modifier.weight(1f))
-                Glyph(if (open) R.drawable.gh_up else R.drawable.gh_down, Color(0xFF8B949E), 20.dp)
-            }
-            if (open) LazyColumn(Modifier.fillMaxWidth().height(180.dp).padding(horizontal = 12.dp, vertical = 8.dp), state = list) {
+    TerminalBox(vm.t("سجل العملية", "Activity log"), vm.logs.size, open, { open = !open }) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            LazyColumn(Modifier.fillMaxWidth().height(200.dp).padding(horizontal = 12.dp, vertical = 8.dp), state = list) {
                 items(vm.logs) { line ->
-                    val color = when (line.kind) { LogKind.INFO -> Color(0xFFC9D1D9); LogKind.SUCCESS -> success; LogKind.ERROR -> failure }
-                    Row {
-                        Text(line.time, color = Color(0xFF6E7681), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                    val color = when (line.kind) { LogKind.INFO -> Term.text; LogKind.SUCCESS -> success; LogKind.ERROR -> failure }
+                    Row(Modifier.padding(vertical = 1.dp)) {
+                        Text(line.time, color = Term.dim, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                         Text(line.text, Modifier.padding(start = 8.dp), color = color, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
                     }
                 }
+                if (vm.busy) item { TerminalCursor() }
             }
         }
     }

@@ -3,7 +3,9 @@ package com.gitpusher.app
 import androidx.compose.foundation.layout.height
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -12,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -57,6 +60,8 @@ fun LinearProgressIndicator(
     val transition = rememberInfiniteTransition(label = "wavy")
     val phase = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "phase")
     val travel = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1900, easing = LinearEasing)), label = "travel")
+    // Progress glides to each new value instead of jumping, so a bar fed in small steps still moves continuously.
+    val shown by animateFloatAsState(progress?.invoke()?.coerceIn(0f, 1f) ?: 0f, tween(700, easing = LinearOutSlowInEasing), label = "glide")
     // A fixed height: a plain Canvas has none and would collapse to a hairline.
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(modifier.height(height)) {
@@ -73,19 +78,22 @@ fun LinearProgressIndicator(
         fun wave(a: Float, b: Float) {
             if (b - a < 1f) return
             val path = Path()
+            // Short waves are flatter, and both ends settle to the middle line, so the shape never snaps.
+            val grow = ((b - a) / (lambda * 1.5f)).coerceIn(0f, 1f)
             var x = a
             while (true) {
-                val y = cy + amp * sin(2 * PI * (x / lambda - phase.value)).toFloat()
+                val edge = min(1f, min(x - a, b - x) / (lambda * 0.5f))
+                val y = cy + amp * grow * edge * sin(2 * PI * (x / lambda - phase.value)).toFloat()
                 if (x == a) path.moveTo(x, y) else path.lineTo(x, y)
                 if (x >= b) break
-                x = min(x + 3f, b)
+                x = min(x + 2f, b)
             }
             drawPath(path, color, style = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
         fun track(a: Float, b: Float) { if (b - a >= 1f) line(Offset(a, cy), Offset(b, cy), trackColor, sw) }
 
         if (progress != null) {
-            val end = left + progress().coerceIn(0f, 1f) * (right - left)
+            val end = left + shown * (right - left)
             if (end - left > 1f) wave(left, end)
             track(if (end - left > 1f) end + gap else left, right)
         } else {
@@ -114,6 +122,7 @@ fun CircularProgressIndicator(
     val phase = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "phase")
     val spin = transition.animateFloat(0f, 360f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "spin")
     val grow = transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1000, easing = LinearEasing), RepeatMode.Reverse), label = "grow")
+    val shown by animateFloatAsState(progress?.invoke()?.coerceIn(0f, 1f) ?: 0f, tween(700, easing = LinearOutSlowInEasing), label = "glide")
     Canvas(modifier.defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)) {
         val side = min(size.width, size.height)
         val sw = (strokeWidth.toPx() * if (side < 30.dp.toPx()) 0.7f else 0.9f).coerceAtMost(side * 0.22f)
@@ -143,7 +152,7 @@ fun CircularProgressIndicator(
             )
         }
         if (progress != null) {
-            val sweep = progress().coerceIn(0f, 1f) * 360f
+            val sweep = shown * 360f
             if (sweep > 1f) wave(-90f, max(0f, sweep - gapDegrees))
             track(-90f + sweep + gapDegrees, 360f - sweep - 2 * gapDegrees)
         } else {

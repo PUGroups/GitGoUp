@@ -191,22 +191,11 @@ fun ActionsScreen(vm: MainViewModel) {
 
     // A terminal is always dark and left-to-right. It starts folded; tap its bar to open it.
     var terminalOpen by rememberSaveable { mutableStateOf(false) }
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFF0D1117))) {
-            Row(
-                Modifier.fillMaxWidth().background(Color(0xFF161B22)).clickable { terminalOpen = !terminalOpen }.padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "GitHub Actions · ${vm.repo}", Modifier.weight(1f),
-                    color = Color(0xFF8B949E), fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                Glyph(if (terminalOpen) R.drawable.gh_up else R.drawable.gh_down, Color(0xFF8B949E), 20.dp)
-            }
-            if (terminalOpen) Column(Modifier.fillMaxWidth().height(260.dp).verticalScroll(rememberScrollState()).padding(12.dp)) {
-                if (data == null && loading) Text("$ loading...", color = plain, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                data?.lines?.forEach { Text(it.text, color = it.color, fontSize = 11.sp, fontFamily = FontFamily.Monospace) }
-            }
+    TerminalBox("GitHub Actions · ${vm.repo}", null, terminalOpen, { terminalOpen = !terminalOpen }) {
+        Column(Modifier.fillMaxWidth().height(260.dp).verticalScroll(rememberScrollState()).padding(12.dp)) {
+            if (data == null && loading) Text("$ loading...", color = Term.dim, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            data?.lines?.forEach { Text(it.text, color = it.color, fontSize = 11.sp, fontFamily = FontFamily.Monospace) }
+            if (loading) TerminalCursor()
         }
     }
 
