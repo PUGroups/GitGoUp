@@ -12,13 +12,13 @@ val keystorePath: String? = System.getenv("KEYSTORE_FILE")
 
 android {
     namespace = "com.gitpusher.app"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.gitpusher.app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
-        versionName = "3.84.1"
+        versionName = "3.85.0"
         buildConfigField("String", "OAUTH_CLIENT_ID", "\"$oauthClientId\"")
     }
     if (keystorePath != null) {
