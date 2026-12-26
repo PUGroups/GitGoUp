@@ -98,6 +98,14 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk GitGoUp.apk
           cp app/build/outputs/bundle/release/app-release.aab GitGoUp.aab
 
+      # Google Play needs every native library to work with 16 KB memory pages. The first check stops the build, the second only warns.
+      - name: Check 16 KB page size support
+        run: |
+          python3 scripts/check16k.py GitGoUp.apk
+          python3 scripts/check16k.py GitGoUp.aab
+          ZIPALIGN=$(ls "$ANDROID_HOME"/build-tools/*/zipalign 2>/dev/null | sort -V | tail -1)
+          if [ -n "$ZIPALIGN" ]; then "$ZIPALIGN" -c -P 16 -v 4 GitGoUp.apk | tail -3 || echo "::warning::APK is not 16 KB zip aligned"; fi
+
       - uses: actions/upload-artifact@v4
         with:
           name: GitGoUp-apk
