@@ -387,8 +387,10 @@ private fun PushPage(vm: MainViewModel, onOpen: (AppTab) -> Unit, onFiles: () ->
     }
     Page(scroll) {
         Section(vm.t("جاهز للإرسال", "Ready to send"), R.drawable.gh_upload, vm.t("راجع ثم ارفع، واضغط أي سطر لتعديله", "Check, then upload. Tap a line to change it")) {
-            SummaryRow(vm, vm.t("المستودع", "Repository"), R.drawable.gh_repo, vm.repo.ifBlank { vm.t("اختر مستودعًا", "Choose a repository") }) { onOpen(AppTab.REPO) }
-            SummaryRow(vm, vm.t("الفرع", "Branch"), R.drawable.gh_branch, vm.branch.ifBlank { "main" }) { onOpen(AppTab.REPO) }
+            SummaryRow(vm, vm.t("المستودع", "Repository"), R.drawable.gh_repo, vm.repo.ifBlank { vm.t("اختر مستودعًا", "Choose a repository") }) { vm.openSide() }
+            var pickBranch by remember { mutableStateOf(false) }
+            SummaryRow(vm, vm.t("الفرع", "Branch"), R.drawable.gh_branch, vm.branch.ifBlank { "main" }) { if (vm.repo.isBlank()) vm.openSide() else pickBranch = true }
+            if (pickBranch) BranchSheet(vm) { pickBranch = false }
             val zip = vm.fileList?.files?.size ?: 0
             SummaryRow(
                 vm, vm.t("الملفات", "Files"), R.drawable.gh_file,

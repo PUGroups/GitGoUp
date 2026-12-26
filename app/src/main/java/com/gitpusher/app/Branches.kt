@@ -25,7 +25,7 @@ fun BranchButton(vm: MainViewModel) {
 }
 
 @Composable
-private fun BranchSheet(vm: MainViewModel, onClose: () -> Unit) {
+internal fun BranchSheet(vm: MainViewModel, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     var data by remember { mutableStateOf<Branches?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
